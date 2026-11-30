@@ -22,7 +22,11 @@
     xhr.open('PUT', url, true);
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) return;
+      if (xhr.status >= 200 && xhr.status < 300) {
+        // THIS IS THE MAGIC LINE FOR INSTANT SYNC
+        setTimeout(refresh, 500); 
+        return;
+      }
       console.error('PUT', url, 'failed status', xhr.status);
       if (tries > 1) setTimeout(() => asyncPut(url, body, tries - 1), 1500);
     };
@@ -61,6 +65,7 @@
         if (xhr.status === 200 && xhr.responseText && xhr.responseText !== 'null') {
           if (xhr.responseText !== cache[k]) {
             cache[k] = xhr.responseText;
+            // Tell the HTML page to redraw
             window.dispatchEvent(new CustomEvent('koinonia-sync', { detail: k }));
           }
         }
@@ -68,6 +73,8 @@
       xhr.send();
     });
   };
+  
+  // Keep the 15-second background poll just in case they leave it open
   setInterval(refresh, 15000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 })();

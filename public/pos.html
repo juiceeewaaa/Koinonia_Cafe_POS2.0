@@ -138,17 +138,34 @@ header{min-width:0}nav{overflow-x:auto;min-width:0;align-items:center}.nb{white-
 .blk{background:var(--ink);color:var(--ink-on);border:0;border-radius:12px;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;align-items:center;width:100%}
 .blk i{background:var(--ink-on);color:var(--ink);font-style:normal;border-radius:6px;padding:2px 8px;font-size:12px}
 </style>
-<script src="/bridge.js"> 
-    window.addEventListener('koinonia-sync', (e) => {
-  if (e.detail === 'koinonia_pos_v1') {
-    try {
-      S = JSON.parse(localStorage.getItem('koinonia_pos_v1')) || DEF();
-      draw();
-      if (typeof que === 'function') que();
-    } catch (_) {}
-  }
-});
-</script>
+<script src="/bridge.js"></script>
+<style>
+/* ---- Admin v2 ---- */
+.at{display:flex;gap:6px;overflow-x:auto;position:sticky;top:-12px;background:var(--bg);padding:10px 0;z-index:2;scrollbar-width:none}.at::-webkit-scrollbar{display:none}
+.at button{border:2px solid var(--mr);background:none;border-radius:20px;padding:8px 16px;font-weight:700;white-space:nowrap;color:var(--mr)}.at button.on{background:var(--mr);color:var(--on)}
+.cd{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}.cd h3{margin:0 0 10px;font-size:17px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.hd h3{margin:0}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.f{display:flex;flex-direction:column;gap:4px;min-width:0;margin-bottom:8px}.g2 .f{margin:0}.f>span{font-size:13px;font-weight:700}.f small,.mu{color:var(--mu);font-size:12px}.f input,.f select{width:100%}
+.ig{display:flex;align-items:center;border:2px solid var(--bd);border-radius:8px;background:var(--bg);overflow:hidden}.ig input{border:0;flex:1;min-width:0;width:100%;background:none}.ig b{padding:0 10px;color:var(--mu)}
+.sw{position:relative;display:inline-block;width:48px;height:28px;flex:none}.sw input{opacity:0;position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}.sw i{position:absolute;inset:0;background:var(--bd);border-radius:14px;transition:background .15s}.sw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}.sw input:checked+i{background:var(--mr)}.sw input:checked+i::after{transform:translateX(20px)}
+.tg{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}.tg small{display:block;color:var(--mu)}
+.bar{display:flex;gap:8px;margin-bottom:10px}.bar input{flex:1;min-width:0}
+details{background:var(--sf);border:1px solid var(--bd);border-radius:12px;margin-bottom:8px}summary{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary span{color:var(--mu);font-size:13px;margin-left:auto}summary::after{content:"▾";margin-left:10px;color:var(--mr)}details[open] summary::after{content:"▴"}
+.mb{padding:0 14px 12px}
+.mr{display:grid;grid-template-columns:minmax(0,1fr) 100px 150px 40px;gap:6px;padding:6px 0;border-top:1px solid var(--bd);align-items:center}
+.x{border:1px solid var(--bd);background:none;border-radius:8px;width:40px;height:40px;color:var(--mr);font-weight:700}
+.sr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--bd)}.sr>input{flex:1;min-width:120px}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--mr);color:var(--gd);flex:none}.av.own{background:var(--gd);color:#3a0a0a}
+.pw{width:130px}.pw .eye{border:0;background:none;padding:0 8px}
+.warn{color:var(--mr);font-size:13px;font-weight:700;margin:4px 0}.w100{width:100%}.dz{border-color:var(--mr)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.tiles div{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:12px}.tiles small{color:var(--mu);display:block}.tiles b{font-size:22px;color:var(--mr)}
+.flt{display:flex;gap:8px;flex-wrap:wrap}
+.pill{display:inline-block;border-radius:12px;padding:2px 10px;font-size:12px;font-weight:700;background:var(--bd);color:var(--tx);white-space:nowrap}.pill.ok{background:#d9f0e1;color:#1f6b3f}.pill.bad{background:#f7d9d9;color:#8a1111}.pill.wait{background:var(--gd);color:#3a0a0a}
+td.r,th.r{text-align:right}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:20px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;z-index:30}#toast.on{opacity:1;transform:translate(-50%,0)}#toast.bad{background:var(--mr);color:var(--on)}
+@media(max-width:700px){.mr{grid-template-columns:minmax(0,1fr) 96px 40px}.mr select{grid-column:1/-1;grid-row:2}.mr .x{grid-column:3;grid-row:1}}
+</style>
 </head><body>
 <header><img id="lg" alt="Koinonia Cafe"><nav><span id="who" style="font-weight:700;white-space:nowrap"></span><button class="nb ow" data-v="dash">Dashboard</button><button class="nb" data-v="pos">Order</button><button class="nb" data-v="que">Queue<i id="qn" style="display:none"></i></button><button class="nb ow" data-v="rep">Reports</button><button class="nb ow" data-v="adm">Admin</button><button class="nb" id="sh">Open shift</button><button class="nb" id="lo">Log out</button></nav></header>
 <main>
@@ -175,6 +192,27 @@ const MENU=()=>[...M("Iced Coffee",99,IC,[[1,"Americano"],[2,"Latte"],[3,"Café 
 const DEF=()=>({set:{name:"Koinonia Cafe",addr:"Your address here",vat:false,pin:"1234",s16:20,shot:20,pwd:20},orders:[],seq:{d:"",n:0},mv:3,menu:MENU()});
 let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}if(!S||!S.menu)S=DEF();if(!S.staff)S.staff=[{n:"Owner",pin:S.set.pin||"1234",r:"owner"},{n:"Cashier",pin:"0000",r:"cashier"}];if(!S.shifts)S.shifts=[];if(S.shift===undefined)S.shift=null;
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+window.addEventListener("koinonia-sync",e=>{
+  if(e.detail!=="koinonia_pos_v1")return;
+  const a=document.activeElement;
+  if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return;
+  if(document.querySelector("#mod.on"))return;
+  try{
+    const n=JSON.parse(localStorage.getItem(K));
+    if(!n||!n.menu)return;
+    S=n;
+    if(!S.staff)S.staff=[];
+    if(!S.shifts)S.shifts=[];
+    if(S.shift===undefined)S.shift=null;
+    if(!S.prn)S.prn={m:"browser",cols:48,cut:true};
+    if(typeof tabs=="function")tabs();
+    if(typeof draw=="function")draw();
+    if(me){
+      const v=document.querySelector(".view.on");
+      if(v&&["adm","dash","rep","que"].includes(v.id))go(v.id)
+    }
+  }catch(_){}
+});
 if(S.mv!==3){S.menu=[...MENU(),...S.menu.filter(m=>String(m.id).length>8)];S.mv=3;save()}
 if(!S.prn)S.prn={m:"browser",cols:48,cut:true};
 let cat=S.menu[0].c,cart=[],o={t:"Iced",s:"12oz",x:false},dc=false,ty="Dine-in",unlocked=false;
@@ -273,27 +311,56 @@ const all=S.orders.filter(r=>dates.includes(r.d)),L=all.filter(r=>!r.v),t=f=>L.f
 L.forEach(r=>r.items.forEach(i=>{const s=sold[i.n]||(sold[i.n]=[i.n,0,0]);s[1]+=i.q;s[2]+=i.q*i.p}));
 const sm=[[S.set.name+" – Sales report"],["Date",dates.length>1?"All days":dates[0]],[],["Total sales",t(()=>1)],["Orders",L.length],["Cash",t(r=>r.m=="Cash")],["GCash",t(r=>r.m=="GCash")],["Maya",t(r=>r.m=="Maya")],["Discounts given",L.reduce((a,r)=>a+r.disc,0)],["VAT included",L.reduce((a,r)=>a+r.vat,0)],["Voided orders",all.length-L.length],["Cash expected in drawer",t(r=>r.m=="Cash")]];
 const od=[["Date","Order #","Customer","Time","Type","Items","Subtotal","Discount","Total","Payment","Reference","Status","Cashier"],...all.map(r=>[r.d,r.no,r.cn||"",r.t,r.ty,r.items.map(i=>i.q+" x "+i.n).join("; "),r.sub,r.disc,r.total,r.m,r.ref,r.v?"Voided":"OK",r.by||""])];
-const x=`<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">${sh("Summary",sm)}${sh("Orders",od)}${sh("Items sold",[["Item","Qty","Sales"],...Object.values(sold).sort((a,b)=>b[1]-a[1])])}${sh("Shifts",[["Cashier","Opened","Closed","Orders","Sales","Expected cash","Counted cash","Over/short"],...S.shifts.map(s=>[s.by,new Date(s.t0).toLocaleString("en-PH"),new Date(s.t1).toLocaleString("en-PH"),s.orders,s.sales,s.ex,s.cn,s.df])])}</Workbook>`;
 saveFile(`Koinonia_Sales_${dates.length>1?"ALL":dates[0]}.xlsx`,xlsx([["Summary",sm],["Orders",od],["Items sold",[["Item","Qty","Sales"],...Object.values(sold).sort((a,b)=>b[1]-a[1])]],["Shifts",[["Cashier","Opened","Closed","Orders","Sales","Expected cash","Counted cash","Over/short"],...S.shifts.map(s=>[s.by,new Date(s.t0).toLocaleString("en-PH"),new Date(s.t1).toLocaleString("en-PH"),s.orders,s.sales,s.ex,s.cn,s.df])]]]))}
 $("#ex").onclick=()=>xls([$("#rd").value]);$("#exa").onclick=()=>xls([...new Set(S.orders.map(r=>r.d))].sort());
-// Admin
-function adm(){const A=$("#ad");if(false){A.innerHTML=`<h2>Admin</h2><p>Enter PIN to edit menu, prices and settings.</p><input id="pn" type="password" inputmode="numeric" placeholder="PIN"> <button class="btn sm" id="un">Unlock</button>`;
-$("#un").onclick=()=>{if($("#pn").value==S.set.pin){unlocked=true;adm()}else alert("Wrong PIN.")};return}
-const s=S.set;A.innerHTML=`<div id="act"></div><h2>Settings</h2><div class="cards"><label>Cafe name<br><input data-s="name" value="${esc(s.name)}"></label><label>Address<br><input data-s="addr" value="${esc(s.addr)}"></label>
-<label>16oz add-on (₱) · new items only<br><input type="number" data-s="s16" value="${s.s16}"></label><label>Extra shot (₱)<br><input type="number" data-s="shot" value="${s.shot}"></label><label>PWD/Senior discount (%)<br><input type="number" data-s="pwd" value="${s.pwd}"></label>
-<label>Show VAT (12% included)<br><select data-s="vat"><option value="0">No</option><option value="1" ${s.vat?"selected":""}>Yes</option></select></label></div>
-<h2>Printer (this device only)</h2><div class="cards"><label>Print method<br><select data-p="m"><option value="browser" ${S.prn.m=="browser"?"selected":""}>Browser print (Windows driver)</option><option value="ble" ${S.prn.m=="ble"?"selected":""}>Bluetooth direct (BLE, Chrome/Edge)</option><option value="rawbt" ${S.prn.m=="rawbt"?"selected":""}>RawBT app (Android)</option></select></label><label>Characters per line<br><input type="number" data-p="cols" min="24" max="64" value="${S.prn.cols}"></label><label>Cut paper after receipt<br><select data-p="cut"><option value="1" ${S.prn.cut!==false?"selected":""}>Yes</option><option value="0" ${S.prn.cut===false?"selected":""}>No</option></select></label></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn sm" id="prc">Connect Bluetooth printer</button><button class="btn sm alt" id="prtest">Test print</button></div><p id="prs" style="margin:0 0 8px;color:var(--mu);font-size:13px">Settings here apply to this device only. Set them on each tablet, phone and laptop.</p>
-<h2>Staff</h2><div class="sc"><table><tr><th>Name</th><th>PIN</th><th>Role</th><th></th></tr>${S.staff.map((s,k)=>`<tr><td><input data-st="${k}" data-f="n" value="${esc(s.n)}"></td><td><input data-st="${k}" data-f="pin" value="${esc(s.pin)}" style="width:90px"></td><td><select data-st="${k}" data-f="r"><option>cashier</option><option ${s.r=="owner"?"selected":""}>owner</option></select></td><td><button class="btn sm alt" data-ds="${k}">Delete</button></td></tr>`).join("")}</table></div><button class="btn sm" id="adds" style="margin:8px 0">Add staff</button>
-<h2>Add new item</h2><div class="pn" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><label>Item name<br><input id="nn" placeholder="e.g. Spanish Latte" maxlength="40"></label><label>Category<br><select id="nc">${cats().map(c=>`<option>${esc(c)}</option>`).join("")}<option value="__new">+ New category</option></select></label><label id="nw" style="display:none">New category name<br><input id="nk" placeholder="e.g. Pastries" maxlength="30"></label><label>Price (₱)<br><input id="np" type="number" inputmode="decimal" style="width:100px" placeholder="0"></label><button class="btn sm" id="add">Add to menu</button><span id="am" style="color:#2e8b57;font-weight:700"></span></div>
-<h2>Menu by category</h2><datalist id="cl">${cats().map(c=>`<option>${esc(c)}`).join("")}</datalist>${cats().map(c=>`<div class="pn" style="margin-bottom:12px"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><input data-rc="${esc(c)}" value="${esc(c)}" title="Rename category" style="font-weight:700;font-size:17px;flex:1;min-width:0"><span style="color:var(--mu);white-space:nowrap">${S.menu.filter(m=>m.c==c).length} items</span></div><div class="sc"><table><tr><th>Name</th><th>Category</th><th>Price</th><th></th></tr>${S.menu.filter(m=>m.c==c).map(m=>`<tr><td><input data-m="${m.id}" data-f="n" value="${esc(m.n)}"></td><td><input list="cl" data-m="${m.id}" data-f="c" value="${esc(m.c)}"></td><td><input type="number" style="width:80px" data-m="${m.id}" data-f="p" value="${m.p}"></td><td><button class="btn sm alt" data-del="${m.id}">Delete</button></td></tr>`).join("")}</table></div></div>`).join("")}
-<button class="btn sm alt" id="rs">Delete all sales data</button>`;
-A.onchange=e=>{const d=e.target.dataset;if(e.target.id=="nc"){$("#nw").style.display=e.target.value=="__new"?"":"none";return}if(d.rc!=null){const v=e.target.value.trim();if(v&&v!=d.rc){S.menu.forEach(m=>{if(m.c==d.rc)m.c=v});if(cat==d.rc)cat=v;save();tabs()}adm();return}if(d.p){S.prn[d.p]=d.p=="cols"?Math.max(24,Math.min(64,+e.target.value||48)):d.p=="cut"?e.target.value=="1":e.target.value;save();return}if(!Object.keys(d).length)return;if(d.s){S.set[d.s]=d.s=="vat"?e.target.value=="1":["s16","shot","pwd"].includes(d.s)?+e.target.value:e.target.value}
-if(d.st!=null)S.staff[d.st][d.f]=e.target.value;if(d.m){const m=S.menu.find(x=>x.id==d.m);m[d.f]=d.f=="p"?+e.target.value:e.target.value}save();tabs();draw();if(d.f=="c")adm()};
-A.onclick=e=>{const d=e.target.dataset;if(e.target.id=="prc"){bleConn(true).then(()=>{$("#prs").textContent="Connected to "+(bleD.name||"printer")+". Tap Test print to check."}).catch(x=>{if(!x||x.name!="NotFoundError")$("#prs").textContent="Could not connect: "+(x.message||x)});return}if(e.target.id=="prtest"){testPrint();return}if(d.del&&confirm("Delete this item?")){S.menu=S.menu.filter(m=>m.id!=d.del);save();adm();tabs()}
-if(e.target.id=="add"){const n=$("#nn").value.trim(),p=parseFloat($("#np").value),k=$("#nc").value=="__new"?$("#nk").value.trim():$("#nc").value;if(!n||!k||isNaN(p)||p<0){alert("Enter the item name, category and price.");return}S.menu.push({id:"m"+Date.now(),n,c:k,p});cat=k;save();adm();tabs();$("#am").textContent="Added "+n+" to "+k;$("#nn").focus()}
-if(e.target.id=="adds"){S.staff.push({n:"New staff",pin:"1111",r:"cashier"});save();adm()}if(d.ds!=null){const k=+d.ds;if(S.staff[k].r=="owner"&&S.staff.filter(s=>s.r=="owner").length<2){alert("Keep at least one owner.");return}if(S.staff[k].n==me.n){alert("You cannot delete your own account.");return}S.staff.splice(k,1);save();adm()}
-if(e.target.id=="rs"&&confirm("This erases ALL saved orders. Export first. Continue?")){S.orders=[];S.seq={d:"",n:0};save();alert("Sales data deleted.")}}}
-document.querySelector("nav").onclick=e=>{const b=e.target.closest("[data-v]");if(b)go(b.dataset.v)};
+/* ---- Admin v2: tabs, cards, toggles, toast ---- */
+let at="today",mq="",mo={},tm;
+const AT=[["today","Today"],["menu","Menu"],["staff","Staff"],["set","Settings"],["prn","Printer"]],A=$("#ad");
+function toast(m,bad){let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";document.body.appendChild(t)}t.textContent=m||"Saved ✓";t.className="on"+(bad?" bad":"");clearTimeout(tm);tm=setTimeout(()=>t.className="",1800)}
+const fld=(l,h,i)=>`<label class="f"><span>${l}</span>${i}${h?`<small>${h}</small>`:""}</label>`,sw=(a,on)=>`<label class="sw"><input type="checkbox" ${a} ${on?"checked":""}><i></i></label>`;
+function ml(){const q=mq.trim().toLowerCase(),C=cats();
+$("#ml").innerHTML=C.map(c=>{const L=S.menu.filter(m=>m.c==c&&(!q||String(m.n).toLowerCase().includes(q)||c.toLowerCase().includes(q)));if(q&&!L.length)return"";
+return`<details data-c="${esc(c)}" ${q||mo[c]?"open":""}><summary><b>${esc(c)}</b><span>${S.menu.filter(m=>m.c==c).length} items</span></summary><div class="mb"><label class="f"><span>Rename category</span><input data-rc="${esc(c)}" value="${esc(c)}"></label>${L.map(m=>`<div class="mr"><input data-m="${m.id}" data-f="n" value="${esc(m.n)}" aria-label="Item name"><div class="ig"><b>₱</b><input type="number" inputmode="decimal" data-m="${m.id}" data-f="p" value="${m.p}" aria-label="Price"></div><select data-m="${m.id}" data-f="c" title="Move to category">${C.map(k=>`<option ${k==m.c?"selected":""}>${esc(k)}</option>`).join("")}</select><button class="x" data-del="${m.id}" aria-label="Delete ${esc(m.n)}">✕</button></div>`).join("")}</div></details>`}).join("")||`<p class="mu">No items match.</p>`}
+function body(){const s=S.set,p=S.prn,B=$("#ab");
+if(at=="today"){B.innerHTML=`<div id="act"></div>`;act()}
+else if(at=="menu"){B.innerHTML=`<div class="bar"><input id="mq" type="search" placeholder="Search menu…" value="${esc(mq)}"><button class="btn sm" data-a="addm">+ Add item</button></div><div id="ml"></div>`;ml()}
+else if(at=="staff"){const weak=["1234","0000","1111"],cnt={};S.staff.forEach(x=>cnt[x.pin]=(cnt[x.pin]||0)+1);
+B.innerHTML=`<div class="cd"><div class="hd"><h3>Staff</h3><button class="btn sm" data-a="adds">+ Add staff</button></div>${S.staff.some(x=>cnt[x.pin]>1)?`<p class="warn">Some staff share a PIN. Give each person their own.</p>`:""}${S.staff.map((x,k)=>`<div class="sr"><span class="av ${x.r=="owner"?"own":""}">${esc((String(x.n||"?").trim().charAt(0)||"?").toUpperCase())}</span><input data-st="${k}" data-f="n" value="${esc(x.n)}" aria-label="Name"><div class="ig pw"><input type="password" inputmode="numeric" data-st="${k}" data-f="pin" value="${esc(x.pin)}" aria-label="PIN"><button class="eye" data-eye="1" aria-label="Show PIN">👁</button></div><select data-st="${k}" data-f="r"><option>cashier</option><option ${x.r=="owner"?"selected":""}>owner</option></select><button class="x" data-ds="${k}" aria-label="Delete ${esc(x.n)}">✕</button>${weak.includes(String(x.pin))?`<small class="warn w100">Weak PIN. Please change it.</small>`:""}</div>`).join("")}</div>`}
+else if(at=="set"){B.innerHTML=`<div class="cd"><h3>Cafe info</h3><div class="g2">${fld("Cafe name","",`<input data-s="name" value="${esc(s.name)}">`)}${fld("Address","",`<input data-s="addr" value="${esc(s.addr)}">`)}</div></div>
+<div class="cd"><h3>Pricing and discounts</h3><div class="g2">${fld("16oz add-on","Applies to new items only",`<div class="ig"><b>₱</b><input type="number" data-s="s16" value="${s.s16}"></div>`)}${fld("Extra shot","",`<div class="ig"><b>₱</b><input type="number" data-s="shot" value="${s.shot}"></div>`)}${fld("PWD / Senior discount","",`<div class="ig"><input type="number" data-s="pwd" value="${s.pwd}"><b>%</b></div>`)}</div></div>
+<div class="cd"><h3>Receipt</h3><div class="tg"><div><b>Show VAT</b><small>Shows the 12% VAT already included in prices</small></div>${sw('data-s="vat"',s.vat)}</div></div>
+<div class="cd dz"><h3>Danger zone</h3><p class="mu">Erases every saved order. Export your sales from Reports first.</p><button class="btn sm alt" data-a="rs">Delete all sales data</button></div>`}
+else{B.innerHTML=`<div class="cd"><h3>Printer</h3><p class="mu" id="prs">Settings here apply to this device only. Set them on each tablet, phone and laptop.</p><div class="g2">${fld("Print method","",`<select data-p="m"><option value="browser" ${p.m=="browser"?"selected":""}>Browser print (Windows driver)</option><option value="ble" ${p.m=="ble"?"selected":""}>Bluetooth direct (BLE, Chrome/Edge)</option><option value="rawbt" ${p.m=="rawbt"?"selected":""}>RawBT app (Android)</option></select>`)}${fld("Characters per line","",`<input type="number" data-p="cols" min="24" max="64" value="${p.cols}">`)}</div><div class="tg" style="margin-top:12px"><div><b>Cut paper after receipt</b></div>${sw('data-p="cut"',p.cut!==false)}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" data-a="prc">Connect Bluetooth printer</button><button class="btn sm alt" data-a="prtest">Test print</button></div></div>`}}
+adm=function(){A.innerHTML=`<div class="at">${AT.map(([k,l])=>`<button data-at="${k}" class="${k==at?"on":""}">${l}</button>`).join("")}</div><div id="ab"></div>`;body()};
+act=function(){const B=$("#act");if(!B)return;const L=S.orders.filter(r=>r.d==sdt),names=[...new Set([...S.staff.map(s=>s.n),...L.map(r=>r.by).filter(Boolean)])],rows=L.filter(r=>!sst||r.by==sst),ok=rows.filter(r=>!r.v);
+B.innerHTML=`<div class="hd"><h3>Who took each order</h3><div class="flt"><input type="date" id="sd" value="${sdt}"><select id="sf"><option value="">All staff</option>${names.map(n=>`<option ${n==sst?"selected":""}>${esc(n)}</option>`).join("")}</select></div></div>
+<div class="tiles"><div><small>Sales</small><b>${P(sx(ok))}</b></div><div><small>Orders</small><b>${ok.length}</b></div><div><small>Voided</small><b>${rows.length-ok.length}</b></div></div>
+${names.length>1?`<div class="cd sc"><table><tr><th>Staff</th><th class="r">Orders</th><th class="r">Sales</th><th class="r">Voided</th></tr>${names.map(n=>{const o=L.filter(r=>r.by==n&&!r.v);return`<tr><td><b>${esc(n)}</b></td><td class="r">${o.length}</td><td class="r">${P(sx(o))}</td><td class="r">${L.filter(r=>r.by==n&&r.v).length}</td></tr>`}).join("")}</table></div>`:""}
+<div class="cd sc"><table><tr><th>#</th><th>Time</th><th>Customer</th><th>Taken by</th><th class="r">Total</th><th>Status</th></tr>${rows.length?rows.map(r=>`<tr class="${r.v?"v":""}"><td>${r.no}</td><td>${r.t}</td><td>${esc(r.cn||"")}</td><td><b>${esc(r.by||"Unknown")}</b></td><td class="r">${P(r.total)}</td><td>${r.v?`<span class="pill bad">Voided${r.vb?" by "+esc(r.vb):""}</span>`:r.st=="new"?`<span class="pill wait">Preparing</span>`:`<span class="pill ok">Done</span>`}</td></tr>`).join(""):`<tr><td colspan="6">No orders on this date.</td></tr>`}</table></div>`;
+$("#sd").onchange=e=>{sdt=e.target.value||today();act()};$("#sf").onchange=e=>{sst=e.target.value;act()}};
+function addm(){modal(`<h2 style="margin-top:0">Add item</h2>${fld("Item name","",`<input id="nn" maxlength="40" placeholder="e.g. Spanish Latte">`)}${fld("Category","",`<select id="nc">${cats().map(c=>`<option>${esc(c)}</option>`).join("")}<option value="__new">+ New category</option></select>`)}<div id="nw" style="display:none">${fld("New category name","",`<input id="nk" maxlength="30" placeholder="e.g. Pastries">`)}</div>${fld("Price","",`<div class="ig"><b>₱</b><input id="np" type="number" inputmode="decimal"></div>`)}<p class="warn" id="ne"></p><button class="btn" id="ny">Add to menu</button><button class="btn alt" id="nx">Cancel</button>`);
+$("#nc").onchange=e=>{$("#nw").style.display=e.target.value=="__new"?"":"none"};$("#nx").onclick=()=>close();$("#nn").focus();
+$("#ny").onclick=()=>{const n=$("#nn").value.trim(),pr=parseFloat($("#np").value),k=$("#nc").value=="__new"?$("#nk").value.trim():$("#nc").value;if(!n||!k||isNaN(pr)||pr<0){$("#ne").textContent="Enter the item name, category and price.";return}S.menu.push({id:"m"+Date.now(),n,c:k,p:pr});mo[k]=true;cat=k;save();close();tabs();adm();toast("Added "+n)}}
+A.oninput=e=>{if(e.target.id=="mq"){mq=e.target.value;ml()}};
+A.addEventListener("toggle",e=>{const c=e.target.dataset&&e.target.dataset.c;if(c!=null)mo[c]=e.target.open},true);
+A.onchange=e=>{const t=e.target,d=t.dataset;
+if(d.rc!=null){const v=t.value.trim();if(v&&v!=d.rc){S.menu.forEach(m=>{if(m.c==d.rc)m.c=v});if(cat==d.rc)cat=v;if(mo[d.rc]){mo[v]=true;delete mo[d.rc]}save();tabs();ml();toast()}return}
+if(d.p){S.prn[d.p]=d.p=="cols"?Math.max(24,Math.min(64,+t.value||48)):d.p=="cut"?t.checked:t.value;save();toast();return}
+if(d.s){S.set[d.s]=d.s=="vat"?t.checked:["s16","shot","pwd"].includes(d.s)?+t.value:t.value;save();draw();toast();return}
+if(d.st!=null){S.staff[d.st][d.f]=t.value;save();const weak=["1234","0000","1111"].includes(S.staff[d.st].pin)||S.staff.some((x,i)=>i!=d.st&&x.pin==S.staff[d.st].pin);d.f=="pin"&&weak?toast("Saved. This PIN is weak or already used.",1):toast();return}
+if(d.m){const m=S.menu.find(x=>x.id==d.m);if(!m)return;m[d.f]=d.f=="p"?+t.value:t.value;save();tabs();draw();if(d.f=="c")ml();toast()}};
+A.onclick=e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+if(d.at){at=d.at;adm();return}
+if(d.eye){const i=t.previousElementSibling;i.type=i.type=="password"?"text":"password";return}
+if(d.a=="prc"){bleConn(true).then(()=>{$("#prs").textContent="Connected to "+(bleD.name||"printer")+". Tap Test print to check."}).catch(x=>{if(!x||x.name!="NotFoundError")$("#prs").textContent="Could not connect: "+(x.message||x)});return}
+if(d.a=="prtest"){testPrint();return}
+if(d.a=="addm"){addm();return}
+if(d.del){const m=S.menu.find(x=>x.id==d.del);if(m&&confirm('Delete "'+m.n+'"?')){S.menu=S.menu.filter(x=>x.id!=d.del);save();tabs();draw();ml();toast("Deleted")}return}
+if(d.a=="adds"){S.staff.push({n:"New staff",pin:"1111",r:"cashier"});save();body();toast("Staff added");return}
+if(d.ds!=null){const k=+d.ds,x=S.staff[k];if(x.r=="owner"&&S.staff.filter(s=>s.r=="owner").length<2){alert("Keep at least one owner.");return}if(x.n==me.n){alert("You cannot delete your own account.");return}if(!confirm("Remove "+x.n+"?"))return;S.staff.splice(k,1);save();body();toast("Removed");return}
+if(d.a=="rs"){if(prompt("This erases ALL saved orders. Export first.\nType DELETE to continue.")==="DELETE"){S.orders=[];S.seq={d:"",n:0};save();toast("Sales data deleted")}}};
+window.adminToast=toast;
+// document.querySelector("nav").onclick=... is defined below
 // Roles, shifts, queue, dashboard
 let me=null,dr=1;
 const allowed=()=>me.r=="owner"?["dash","pos","que","rep","adm"]:["pos","que"];
@@ -354,12 +421,8 @@ ${rec.length?rec.map(r=>`<div class="ro"><div class="th">#${r.no}</div><div clas
 <button class="blk" data-go="rep">View full report<i>${P(a)}</i></button></div></aside></div>`}
 $("#dpg").onclick=e=>{const b=e.target.closest("[data-dr]");if(b){dr=+b.dataset.dr;dash();return}if(e.target.closest("[data-go]"))go("rep")};
 let sdt=today(),sst="";
-function act(){const A=$("#act");if(!A)return;const L=S.orders.filter(r=>r.d==sdt),names=[...new Set([...S.staff.map(s=>s.n),...L.map(r=>r.by).filter(Boolean)])],rows=L.filter(r=>!sst||r.by==sst);
-A.innerHTML=`<h2 style="margin-top:0">Who took each order</h2><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><input type="date" id="sd" value="${sdt}"><select id="sf"><option value="">All staff</option>${names.map(n=>`<option ${n==sst?"selected":""}>${esc(n)}</option>`).join("")}</select></div>
-<div class="sc"><table><tr><th>Staff</th><th>Orders</th><th>Sales</th><th>Voided</th></tr>${names.map(n=>{const o=L.filter(r=>r.by==n&&!r.v);return`<tr><td><b>${esc(n)}</b></td><td>${o.length}</td><td>${P(sx(o))}</td><td>${L.filter(r=>r.by==n&&r.v).length}</td></tr>`}).join("")}</table></div>
-<div class="sc" style="margin-top:10px"><table><tr><th>#</th><th>Time</th><th>Customer</th><th>Taken by</th><th>Total</th><th>Status</th></tr>${rows.length?rows.map(r=>`<tr class="${r.v?"v":""}"><td>${r.no}</td><td>${r.t}</td><td>${esc(r.cn||"")}</td><td><b>${esc(r.by||"Unknown")}</b></td><td>${P(r.total)}</td><td>${r.v?"Voided"+(r.vb?" by "+esc(r.vb):""):r.st=="new"?"Preparing":"Done"}</td></tr>`).join(""):`<tr><td colspan="6">No orders on this date.</td></tr>`}</table></div>`;
-$("#sd").onchange=e=>{sdt=e.target.value||today();act()};$("#sf").onchange=e=>{sst=e.target.value;act()}}
-adm=(o=>()=>{o();act()})(adm);
+document.querySelector("nav").onclick=e=>{const b=e.target.closest("[data-v]");if(b)go(b.dataset.v)};
+
 document.close=()=>$("#mod").classList.remove("on");
 $("#cb").onclick=()=>$("#cart").classList.add("open");$("#cx").onclick=()=>$("#cart").classList.remove("open");
 $("#rd").value=today();tabs();draw();que();login();

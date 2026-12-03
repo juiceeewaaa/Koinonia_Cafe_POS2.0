@@ -246,7 +246,7 @@ $("#mb").onclick=e=>{const d=e.target.dataset;if(d.m){pm=d.m;document.querySelec
 $("#ok").onclick=()=>{const t=+$("#tn").value||0;if(t<c.total-0.001){alert("Amount received is less than the total.");return}
 const dt=new Date(),dd=today();if(S.seq.d!=dd)S.seq={d:dd,n:0};S.seq.n++;
 const ord={no:String(S.seq.n).padStart(3,"0"),d:dd,t:dt.toLocaleTimeString("en-PH",{hour:"2-digit",minute:"2-digit"}),items:cart.map(l=>({n:l.n+" ("+l.d+")",b:l.n,c:l.c,q:l.q,p:l.p})),sub:c.sub,disc:c.d,total:c.total,vat:c.vat,m:pm,ref:pm=="Cash"?"":$("#rn").value,paid:t,chg:Math.max(0,t-c.total),ty,cn:$("#cn").value.trim(),v:false,st:"new",ts:Date.now(),by:me?me.n:"",sh:S.shift?S.shift.id:0};
-S.orders.push(ord);save();cart=[];dc=false;$("#cn").value="";$("#cart").classList.remove("open");draw();que();showRc(ord)}};
+S.orders.push(ord);save();if(pm=="Cash"&&S.prn.dr!==false)kickDrawer();cart=[];dc=false;$("#cn").value="";$("#cart").classList.remove("open");draw();que();showRc(ord)}};
 function rcHTML(r){const L=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
 return`<div class="rc"><img src="${LOGO}" alt=""><div style="text-align:center"><b>${esc(S.set.name)}</b><br>${esc(S.set.addr)}</div><hr>${L("Order #"+r.no,r.ty)}${r.cn?L("Name",esc(r.cn)):""}${L(r.d,r.t)}<hr>${r.items.map(i=>`<div>${esc(i.n)}</div>`+L(`&nbsp;&nbsp;${i.q} x ${P(i.p)}`,P(i.q*i.p))).join("")}<hr>${L("Subtotal",P(r.sub))}${r.disc?L("PWD/Senior disc.","−"+P(r.disc)):""}<b>${L("TOTAL",P(r.total))}</b>${r.vat?L("VAT incl. (12%)",P(r.vat)):""}${L("Paid ("+r.m+")",P(r.paid))}${L("Change",P(r.chg))}${r.ref?L("Ref",esc(r.ref)):""}<hr><div style="text-align:center">Thank you! See you again.<br>This is not an official receipt.</div></div>`}
 /* ---- Thermal printing (ESC/POS) ---- */
@@ -279,6 +279,10 @@ try{if(m=="ble")await bleSend(by);else rawbtSend(by)}catch(e){bleD=null;bleC=nul
 function testPrint(){const n=+S.prn.cols||48,r="1234567890".repeat(8).slice(0,n),h=document.createElement("div");h.innerHTML=`<div class="rc"><div style="text-align:center"><b>${esc(S.set.name)}</b><br>Printer test</div><hr><div class="r"><span>Left text</span><span>Right text</span></div><div>${r}</div><hr><div style="text-align:center">If the number line above wraps,<br>lower Characters per line.</div></div>`;
 const by=escBytes(h.firstChild,n,S.prn.cut!==false);if(S.prn.m=="browser"){$("#rc").innerHTML=h.innerHTML;print();return}
 (S.prn.m=="ble"?bleSend(by):Promise.resolve(rawbtSend(by))).catch(e=>{bleD=null;bleC=null;if(!e||e.name!="NotFoundError")alert("Could not print: "+(e.message||e))})}
+/* ---- Cash drawer (ESC/POS pulse via the printer's RJ11 port) ---- */
+const KICK=new Uint8Array([0x1b,0x40,0x1b,0x70,0,0x19,0xfa,0x1b,0x70,1,0x19,0xfa]);
+async function kickDrawer(){const m=S.prn.m;if(m=="browser")return;
+try{if(m=="ble")await bleSend(KICK);else rawbtSend(KICK)}catch(e){bleD=null;bleC=null;if(e&&e.name=="NotFoundError")return;alert("Order saved, but the cash drawer did not open: "+(e.message||e)+"\nCheck the printer is on and connected.")}}
 function showRc(r){$("#rc").innerHTML=rcHTML(r);modal(`<div style="background:#fff;border-radius:8px;padding:4px">${rcHTML(r)}</div><button class="btn" onclick="prt()">Print receipt</button><button class="btn alt" onclick="close()">New order</button>`)}
 // Reports
 const live=d=>S.orders.filter(r=>r.d==d&&!r.v);
@@ -330,7 +334,7 @@ else if(at=="set"){B.innerHTML=`<div class="cd"><h3>Cafe info</h3><div class="g2
 <div class="cd"><h3>Pricing and discounts</h3><div class="g2">${fld("16oz add-on","Applies to new items only",`<div class="ig"><b>₱</b><input type="number" data-s="s16" value="${s.s16}"></div>`)}${fld("Extra shot","",`<div class="ig"><b>₱</b><input type="number" data-s="shot" value="${s.shot}"></div>`)}${fld("PWD / Senior discount","",`<div class="ig"><input type="number" data-s="pwd" value="${s.pwd}"><b>%</b></div>`)}</div></div>
 <div class="cd"><h3>Receipt</h3><div class="tg"><div><b>Show VAT</b><small>Shows the 12% VAT already included in prices</small></div>${sw('data-s="vat"',s.vat)}</div></div>
 <div class="cd dz"><h3>Danger zone</h3><p class="mu">Erases every saved order. Export your sales from Reports first.</p><button class="btn sm alt" data-a="rs">Delete all sales data</button></div>`}
-else{B.innerHTML=`<div class="cd"><h3>Printer</h3><p class="mu" id="prs">Settings here apply to this device only. Set them on each tablet, phone and laptop.</p><div class="g2">${fld("Print method","",`<select data-p="m"><option value="browser" ${p.m=="browser"?"selected":""}>Browser print (Windows driver)</option><option value="ble" ${p.m=="ble"?"selected":""}>Bluetooth direct (BLE, Chrome/Edge)</option><option value="rawbt" ${p.m=="rawbt"?"selected":""}>RawBT app (Android)</option></select>`)}${fld("Characters per line","",`<input type="number" data-p="cols" min="24" max="64" value="${p.cols}">`)}</div><div class="tg" style="margin-top:12px"><div><b>Cut paper after receipt</b></div>${sw('data-p="cut"',p.cut!==false)}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" data-a="prc">Connect Bluetooth printer</button><button class="btn sm alt" data-a="prtest">Test print</button></div></div>`}}
+else{B.innerHTML=`<div class="cd"><h3>Printer</h3><p class="mu" id="prs">Settings here apply to this device only. Set them on each tablet, phone and laptop.</p><div class="g2">${fld("Print method","",`<select data-p="m"><option value="browser" ${p.m=="browser"?"selected":""}>Browser print (Windows driver)</option><option value="ble" ${p.m=="ble"?"selected":""}>Bluetooth direct (BLE, Chrome/Edge)</option><option value="rawbt" ${p.m=="rawbt"?"selected":""}>RawBT app (Android)</option></select>`)}${fld("Characters per line","",`<input type="number" data-p="cols" min="24" max="64" value="${p.cols}">`)}</div><div class="tg" style="margin-top:12px"><div><b>Cut paper after receipt</b></div>${sw('data-p="cut"',p.cut!==false)}</div><div class="tg" style="margin-top:12px"><div><b>Open cash drawer on cash payment</b><small>Bluetooth and RawBT only. For Browser print, turn on "Open drawer" in the Windows printer driver settings.</small></div>${sw('data-p="dr"',p.dr!==false)}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" data-a="prc">Connect Bluetooth printer</button><button class="btn sm alt" data-a="prtest">Test print</button><button class="btn sm alt" data-a="prdr">Open drawer</button></div></div>`}}
 adm=function(){A.innerHTML=`<div class="at">${AT.map(([k,l])=>`<button data-at="${k}" class="${k==at?"on":""}">${l}</button>`).join("")}</div><div id="ab"></div>`;body()};
 act=function(){const B=$("#act");if(!B)return;const L=S.orders.filter(r=>r.d==sdt),names=[...new Set([...S.staff.map(s=>s.n),...L.map(r=>r.by).filter(Boolean)])],rows=L.filter(r=>!sst||r.by==sst),ok=rows.filter(r=>!r.v);
 B.innerHTML=`<div class="hd"><h3>Who took each order</h3><div class="flt"><input type="date" id="sd" value="${sdt}"><select id="sf"><option value="">All staff</option>${names.map(n=>`<option ${n==sst?"selected":""}>${esc(n)}</option>`).join("")}</select></div></div>
@@ -345,7 +349,7 @@ A.oninput=e=>{if(e.target.id=="mq"){mq=e.target.value;ml()}};
 A.addEventListener("toggle",e=>{const c=e.target.dataset&&e.target.dataset.c;if(c!=null)mo[c]=e.target.open},true);
 A.onchange=e=>{const t=e.target,d=t.dataset;
 if(d.rc!=null){const v=t.value.trim();if(v&&v!=d.rc){S.menu.forEach(m=>{if(m.c==d.rc)m.c=v});if(cat==d.rc)cat=v;if(mo[d.rc]){mo[v]=true;delete mo[d.rc]}save();tabs();ml();toast()}return}
-if(d.p){S.prn[d.p]=d.p=="cols"?Math.max(24,Math.min(64,+t.value||48)):d.p=="cut"?t.checked:t.value;save();toast();return}
+if(d.p){S.prn[d.p]=d.p=="cols"?Math.max(24,Math.min(64,+t.value||48)):(d.p=="cut"||d.p=="dr")?t.checked:t.value;save();toast();return}
 if(d.s){S.set[d.s]=d.s=="vat"?t.checked:["s16","shot","pwd"].includes(d.s)?+t.value:t.value;save();draw();toast();return}
 if(d.st!=null){S.staff[d.st][d.f]=t.value;save();const weak=["1234","0000","1111"].includes(S.staff[d.st].pin)||S.staff.some((x,i)=>i!=d.st&&x.pin==S.staff[d.st].pin);d.f=="pin"&&weak?toast("Saved. This PIN is weak or already used.",1):toast();return}
 if(d.m){const m=S.menu.find(x=>x.id==d.m);if(!m)return;m[d.f]=d.f=="p"?+t.value:t.value;save();tabs();draw();if(d.f=="c")ml();toast()}};
@@ -354,6 +358,7 @@ if(d.at){at=d.at;adm();return}
 if(d.eye){const i=t.previousElementSibling;i.type=i.type=="password"?"text":"password";return}
 if(d.a=="prc"){bleConn(true).then(()=>{$("#prs").textContent="Connected to "+(bleD.name||"printer")+". Tap Test print to check."}).catch(x=>{if(!x||x.name!="NotFoundError")$("#prs").textContent="Could not connect: "+(x.message||x)});return}
 if(d.a=="prtest"){testPrint();return}
+if(d.a=="prdr"){kickDrawer();return}
 if(d.a=="addm"){addm();return}
 if(d.del){const m=S.menu.find(x=>x.id==d.del);if(m&&confirm('Delete "'+m.n+'"?')){S.menu=S.menu.filter(x=>x.id!=d.del);save();tabs();draw();ml();toast("Deleted")}return}
 if(d.a=="adds"){S.staff.push({n:"New staff",pin:"1111",r:"cashier"});save();body();toast("Staff added");return}

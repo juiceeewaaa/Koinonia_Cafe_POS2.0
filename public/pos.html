@@ -182,22 +182,15 @@ td.r,th.r{text-align:right}
 <div id="lgn"></div><div id="mod"><div id="mb"></div></div><div id="rc"></div>
 <script>
 
-  // --- NEW: Canvas Bitmap Printer for Logo & Design ---
-async function printViaCanvas() {
-    // 1. Find the receipt HTML
+  // --- NEW: Canvas Bitmap Printer for Logo & Design (with drawer kick support) ---
+async function printViaCanvas(kick) {
     const el = document.querySelector("#rc .rc");
     if (!el) return alert("No receipt to print.");
 
-    // 2. Create a canvas to draw the receipt
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
-    
-    // Thermal printers usually print at 576px wide (80mm) or 384px (58mm)
-    // We use 576px for a standard 80mm receipt
     const width = 576;
-    
-    // 3. Convert the HTML to an image using html2canvas
-    // (We will load the html2canvas library in the next step)
+
     const tempDiv = document.createElement('div');
     tempDiv.innerHTML = el.outerHTML;
     tempDiv.style.width = width + 'px';
@@ -209,23 +202,18 @@ async function printViaCanvas() {
     const renderedCanvas = await html2canvas(tempDiv, { scale: 2, backgroundColor: '#ffffff' });
     document.body.removeChild(tempDiv);
 
-    // 4. Draw the rendered image onto our printer canvas
     canvas.width = width;
     canvas.height = renderedCanvas.height / 2;
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(renderedCanvas, 0, 0, canvas.width, canvas.height);
 
-    // 5. Convert canvas to black & white bitmap data (ESC/POS format)
     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const pixels = imageData.data;
     const widthBytes = Math.ceil(canvas.width / 8);
-    
-    // Create the header for the bitmap (GS v 0)
     const bitmapHeader = [0x1D, 0x76, 0x30, 0x00, widthBytes & 0xff, (widthBytes >> 8) & 0xff, canvas.height & 0xff, (canvas.height >> 8) & 0xff];
     const bitmapData = [];
-    
-    // Convert pixels to 1-bit monochrome
+
     for (let y = 0; y < canvas.height; y++) {
         for (let x = 0; x < widthBytes; x++) {
             let byte = 0;
@@ -233,7 +221,6 @@ async function printViaCanvas() {
                 const pxX = x * 8 + bit;
                 if (pxX < canvas.width) {
                     const i = (y * canvas.width + pxX) * 4;
-                    // Check if pixel is dark (black text) or light (white bg)
                     const isDark = (pixels[i] < 128 && pixels[i+1] < 128 && pixels[i+2] < 128);
                     if (isDark) byte |= (1 << (7 - bit));
                 }
@@ -242,14 +229,16 @@ async function printViaCanvas() {
         }
     }
 
-    // 6. Send to printer
-    const fullCommand = new Uint8Array([...bitmapHeader, ...bitmapData]);
-    
+    // Append drawer kick bytes if requested
+    const kickBytes = kick ? [0x1B, 0x70, 0x00, 0x3C, 0xFA] : [];
+    const fullCommand = new Uint8Array([...bitmapHeader, ...bitmapData, ...kickBytes]);
+
     try {
         if (S.prn.m === "ble") {
             await bleSend(fullCommand);
+        } else if (S.prn.m === "rawbt") {
+            rawbtSend(fullCommand);
         } else {
-            // Fallback to browser print if not using Bluetooth
             window.print();
         }
     } catch(e) {
@@ -257,23 +246,16 @@ async function printViaCanvas() {
     }
 }
 
-  // --- NEW: Cash Drawer Kick ---
+// --- Cash Drawer Kick (standalone, for manual opening) ---
 async function openCashDrawer() {
-    // ESC/POS command to kick drawer pin 2 (standard) and pin 5 (fallback)
-    const kickPin2 = new Uint8Array([0x1B, 0x70, 0x00, 0x3C, 0xFA]);
-    const kickPin5 = new Uint8Array([0x1B, 0x70, 0x01, 0x3C, 0xFA]);
-    
+    const kick = new Uint8Array([0x1B, 0x70, 0x00, 0x3C, 0xFA]);
     try {
-        if (S.prn.m === "ble" && bleC) {
-            // If connected via Bluetooth
-            await bleC.writeValue(kickPin2);
+        if (S.prn.m === "ble") {
+            await bleSend(kick);
         } else if (S.prn.m === "rawbt") {
-            // If using RawBT on Android
-            let t = "";
-            for (let i = 0; i < kickPin2.length; i++) t += String.fromCharCode(kickPin2[i]);
-            location.href = "intent:base64," + btoa(t) + "#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;";
+            rawbtSend(kick);
         } else {
-            console.log("Cash drawer kick sent (requires Bluetooth/RawBT connection).");
+            console.log("Cash drawer kick requires Bluetooth or RawBT.");
         }
     } catch(e) {
         console.error("Drawer kick failed:", e);
@@ -343,16 +325,34 @@ modal(`<h2 style="margin-top:0">Payment · ${P(c.total)}</h2><div style="display
 <p id="rf" style="display:none"><label>Reference no. (optional)<br><input id="rn" style="width:100%"></label></p><div class="row tot"><span>Change</span><span id="ch">${P(0)}</span></div><button class="btn" id="ok">Complete order</button><button class="btn alt" onclick="close()">Cancel</button>`);
 const upd=()=>{const t=+$("#tn").value||0;$("#ch").textContent=P(Math.max(0,t-c.total))};$("#tn").oninput=upd;
 $("#mb").onclick=e=>{const d=e.target.dataset;if(d.m){pm=d.m;document.querySelectorAll(".pm").forEach(b=>b.classList.toggle("on",b==e.target));$("#rf").style.display=pm=="Cash"?"none":"block";if(pm!="Cash")$("#tn").value=c.total;upd()}if(d.v){$("#tn").value=d.v;upd()}};
-$("#ok").onclick=()=>{const t=+$("#tn").value||0;if(t<c.total-0.001){alert("Amount received is less than the total.");return}
-const dt=new Date(),dd=today();if(S.seq.d!=dd)S.seq={d:dd,n:0};S.seq.n++;
-const ord={no:String(S.seq.n).padStart(3,"0"),d:dd,t:dt.toLocaleTimeString("en-PH",{hour:"2-digit",minute:"2-digit"}),items:cart.map(l=>({n:l.n+" ("+l.d+")",b:l.n,c:l.c,q:l.q,p:l.p})),sub:c.sub,disc:c.d,total:c.total,vat:c.vat,m:pm,ref:pm=="Cash"?"":$("#rn").value,paid:t,chg:Math.max(0,t-c.total),ty,cn:$("#cn").value.trim(),v:false,st:"new",ts:Date.now(),by:me?me.n:"",sh:S.shift?S.shift.id:0};
-S.orders.push(ord);save();cart=[];dc=false;$("#cn").value="";$("#cart").classList.remove("open");draw();que();showRc(ord)}};
-  S.orders.push(ord);save();cart=[];dc=false;$("#cn").value="";$("#cart").classList.remove("open");draw();que();showRc(ord);
 
-// NEW: Open cash drawer if payment is Cash
-if (pm === "Cash") {
-    openCashDrawer();
-}
+// ---- FIXED: single, reachable payment handler with drawer kick ----
+$("#ok").onclick=()=>{
+  const t=+$("#tn").value||0;
+  if(t<c.total-0.001){alert("Amount received is less than the total.");return}
+  const dt=new Date(),dd=today();
+  if(S.seq.d!=dd)S.seq={d:dd,n:0};
+  S.seq.n++;
+  const ord={
+    no:String(S.seq.n).padStart(3,"0"),
+    d:dd,
+    t:dt.toLocaleTimeString("en-PH",{hour:"2-digit",minute:"2-digit"}),
+    items:cart.map(l=>({n:l.n+" ("+l.d+")",b:l.n,c:l.c,q:l.q,p:l.p})),
+    sub:c.sub,disc:c.d,total:c.total,vat:c.vat,m:pm,
+    ref:pm=="Cash"?"":$("#rn").value,
+    paid:t,chg:Math.max(0,t-c.total),
+    ty,cn:$("#cn").value.trim(),v:false,st:"new",ts:Date.now(),
+    by:me?me.n:"",sh:S.shift?S.shift.id:0
+  };
+  S.orders.push(ord);
+  save();
+  cart=[];dc=false;$("#cn").value="";
+  $("#cart").classList.remove("open");
+  draw();que();
+  // Cash => kick drawer when printing
+  showRc(ord, pm === "Cash");
+};
+
 function rcHTML(r){const L=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
 return`<div class="rc"><img src="${LOGO}" alt=""><div style="text-align:center"><b>${esc(S.set.name)}</b><br>${esc(S.set.addr)}</div><hr>${L("Order #"+r.no,r.ty)}${r.cn?L("Name",esc(r.cn)):""}${L(r.d,r.t)}<hr>${r.items.map(i=>`<div>${esc(i.n)}</div>`+L(`&nbsp;&nbsp;${i.q} x ${P(i.p)}`,P(i.q*i.p))).join("")}<hr>${L("Subtotal",P(r.sub))}${r.disc?L("PWD/Senior disc.","−"+P(r.disc)):""}<b>${L("TOTAL",P(r.total))}</b>${r.vat?L("VAT incl. (12%)",P(r.vat)):""}${L("Paid ("+r.m+")",P(r.paid))}${L("Change",P(r.chg))}${r.ref?L("Ref",esc(r.ref)):""}<hr><div style="text-align:center">Thank you! See you again.<br>This is not an official receipt.</div></div>`}
 /* ---- Thermal printing (ESC/POS) ---- */
@@ -384,7 +384,46 @@ const by=escBytes(el,+S.prn.cols||48,S.prn.cut!==false);
 try{if(m=="ble")await bleSend(by);else rawbtSend(by)}catch(e){bleD=null;bleC=null;if(e&&e.name=="NotFoundError")return;alert("Could not print: "+(e.message||e)+"\nCheck the printer is on and in range, then tap Print again. You can change the method in Admin > Printer.")}}
 function testPrint(){const n=+S.prn.cols||48,r="1234567890".repeat(8).slice(0,n),h=document.createElement("div");h.innerHTML=`<div class="rc"><div style="text-align:center"><b>${esc(S.set.name)}</b><br>Printer test</div><hr><div class="r"><span>Left text</span><span>Right text</span></div><div>${r}</div><hr><div style="text-align:center">If the number line above wraps,<br>lower Characters per line.</div></div>`;
 const by=escBytes(h.firstChild,n,S.prn.cut!==false);if(S.prn.m=="browser"){$("#rc").innerHTML=h.innerHTML;print();return}
-(S.prn.m=="ble"?bleSend(by):Promise.resolve(rawbtSend(by))).catch(e=>{bleD=null;bleC=null;if(!e||e.name!="NotFoundError")alert("Could not print: "+(e.message||e))})}function showRc(r){$("#rc").innerHTML=rcHTML(r);modal(`<div style="background:#fff;border-radius:8px;padding:4px">${rcHTML(r)}</div><button class="btn" onclick="printViaCanvas()">Print receipt</button><button class="btn alt" onclick="close()">New order</button>`)}
+(S.prn.m=="ble"?bleSend(by):Promise.resolve(rawbtSend(by))).catch(e=>{bleD=null;bleC=null;if(!e||e.name!="NotFoundError")alert("Could not print: "+(e.message||e))})}
+
+// ---- FIXED: showRc takes a kick flag; print button prints with drawer kick ----
+function showRc(r, kick){
+  $("#rc").innerHTML=rcHTML(r);
+  modal(
+    `<div style="background:#fff;border-radius:8px;padding:4px">${rcHTML(r)}</div>
+     <button class="btn" id="prBtn">Print receipt${kick?" + open drawer":""}</button>
+     <button class="btn alt" id="nwBtn">New order</button>`
+  );
+  $("#prBtn").onclick=()=>printWithDrawer(!!kick);
+  $("#nwBtn").onclick=()=>close();
+}
+
+async function printWithDrawer(kick){
+  const el=$("#rc .rc");
+  if(!el)return;
+  const m=S.prn.m;
+  try{
+    if(m==="ble"){
+      const body=escBytes(el,+S.prn.cols||48,S.prn.cut!==false);
+      const kickBytes=kick?new Uint8Array([0x1B,0x70,0x00,0x3C,0xFA]):new Uint8Array(0);
+      const all=new Uint8Array(body.length+kickBytes.length);
+      all.set(body,0);all.set(kickBytes,body.length);
+      await bleSend(all);
+    }else if(m==="rawbt"){
+      const body=escBytes(el,+S.prn.cols||48,S.prn.cut!==false);
+      const kickBytes=kick?new Uint8Array([0x1B,0x70,0x00,0x3C,0xFA]):new Uint8Array(0);
+      const all=new Uint8Array(body.length+kickBytes.length);
+      all.set(body,0);all.set(kickBytes,body.length);
+      rawbtSend(all);
+    }else{
+      print();
+    }
+  }catch(e){
+    bleD=null;bleC=null;
+    if(!e||e.name!=="NotFoundError")alert("Could not print: "+(e.message||e));
+  }
+}
+
 // Reports
 const live=d=>S.orders.filter(r=>r.d==d&&!r.v);
 function rep(){const d=$("#rd").value,all=S.orders.filter(r=>r.d==d),L=live(d),sum=f=>L.filter(f).reduce((a,r)=>a+r.total,0),sold={};
@@ -393,7 +432,7 @@ $("#sum").innerHTML=[["Total sales",P(sum(()=>1))],["Orders",L.length],["Cash",P
 $("#ol").innerHTML=`<tr><th>#</th><th>Name</th><th>Taken by</th><th>Time</th><th>Type</th><th>Pay</th><th>Total</th><th></th></tr>`+(all.length?all.map(r=>`<tr class="${r.v?"v":""}"><td>${r.no}</td><td>${esc(r.cn||"")}</td><td>${esc(r.by||"")}</td><td>${r.t}</td><td>${r.ty}</td><td>${r.m}</td><td>${P(r.total)}</td><td>${r.v?"Voided":`<button class="btn sm alt" data-r="${r.d}|${r.no}">Reprint</button> <button class="btn sm alt" data-x="${r.d}|${r.no}">Void</button>`}</td></tr>`).join(""):`<tr><td colspan="8">No orders on this date.</td></tr>`);
 $("#il").innerHTML=`<tr><th>Item</th><th>Qty</th><th>Sales</th></tr>`+Object.entries(sold).sort((a,b)=>b[1].q-a[1].q).map(([n,s])=>`<tr><td>${esc(n)}</td><td>${s.q}</td><td>${P(s.a)}</td></tr>`).join("")}
 $("#ol").onclick=e=>{const f=k=>{const[d,n]=e.target.dataset[k].split("|");return S.orders.find(r=>r.d==d&&r.no==n)};
-if(e.target.dataset.r)showRc(f("r"));if(e.target.dataset.x&&confirm("Void this order? It will be excluded from sales.")){f("x").v=true;f("x").vb=me.n;save();rep();que()}};
+if(e.target.dataset.r)showRc(f("r"),false);if(e.target.dataset.x&&confirm("Void this order? It will be excluded from sales.")){f("x").v=true;f("x").vb=me.n;save();rep();que()}};
 $("#rd").onchange=rep;
 let DL=null;try{window.claude&&claude.use("downloads").then(d=>DL=d,()=>{})}catch(e){}
 async function saveFile(name,blob){if(DL){try{await DL.save({filename:name,data:blob});return}catch(e){if(e&&(e.code=="declined"||e.code=="rate_limited"))return;if(e&&e.code=="host_unavailable"){alert("This app cannot save files. Open the link in a browser to export.");return}}}
@@ -465,7 +504,6 @@ if(d.a=="adds"){S.staff.push({n:"New staff",pin:"1111",r:"cashier"});save();body
 if(d.ds!=null){const k=+d.ds,x=S.staff[k];if(x.r=="owner"&&S.staff.filter(s=>s.r=="owner").length<2){alert("Keep at least one owner.");return}if(x.n==me.n){alert("You cannot delete your own account.");return}if(!confirm("Remove "+x.n+"?"))return;S.staff.splice(k,1);save();body();toast("Removed");return}
 if(d.a=="rs"){if(prompt("This erases ALL saved orders. Export first.\nType DELETE to continue.")==="DELETE"){S.orders=[];S.seq={d:"",n:0};save();toast("Sales data deleted")}}};
 window.adminToast=toast;
-// document.querySelector("nav").onclick=... is defined below
 // Roles, shifts, queue, dashboard
 let me=null,dr=1;
 const allowed=()=>me.r=="owner"?["dash","pos","que","rep","adm"]:["pos","que"];

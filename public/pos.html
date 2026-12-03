@@ -139,6 +139,7 @@ header{min-width:0}nav{overflow-x:auto;min-width:0;align-items:center}.nb{white-
 .blk i{background:var(--ink-on);color:var(--ink);font-style:normal;border-radius:6px;padding:2px 8px;font-size:12px}
 </style>
 <script src="/bridge.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
 /* ---- Admin v2 ---- */
 .at{display:flex;gap:6px;overflow-x:auto;position:sticky;top:-12px;background:var(--bg);padding:10px 0;z-index:2;scrollbar-width:none}.at::-webkit-scrollbar{display:none}
@@ -180,6 +181,105 @@ td.r,th.r{text-align:right}
 </main>
 <div id="lgn"></div><div id="mod"><div id="mb"></div></div><div id="rc"></div>
 <script>
+
+  // --- NEW: Canvas Bitmap Printer for Logo & Design ---
+async function printViaCanvas() {
+    // 1. Find the receipt HTML
+    const el = document.querySelector("#rc .rc");
+    if (!el) return alert("No receipt to print.");
+
+    // 2. Create a canvas to draw the receipt
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Thermal printers usually print at 576px wide (80mm) or 384px (58mm)
+    // We use 576px for a standard 80mm receipt
+    const width = 576;
+    
+    // 3. Convert the HTML to an image using html2canvas
+    // (We will load the html2canvas library in the next step)
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = el.outerHTML;
+    tempDiv.style.width = width + 'px';
+    tempDiv.style.background = '#fff';
+    tempDiv.style.position = 'absolute';
+    tempDiv.style.left = '-9999px';
+    document.body.appendChild(tempDiv);
+
+    const renderedCanvas = await html2canvas(tempDiv, { scale: 2, backgroundColor: '#ffffff' });
+    document.body.removeChild(tempDiv);
+
+    // 4. Draw the rendered image onto our printer canvas
+    canvas.width = width;
+    canvas.height = renderedCanvas.height / 2;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(renderedCanvas, 0, 0, canvas.width, canvas.height);
+
+    // 5. Convert canvas to black & white bitmap data (ESC/POS format)
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const pixels = imageData.data;
+    const widthBytes = Math.ceil(canvas.width / 8);
+    
+    // Create the header for the bitmap (GS v 0)
+    const bitmapHeader = [0x1D, 0x76, 0x30, 0x00, widthBytes & 0xff, (widthBytes >> 8) & 0xff, canvas.height & 0xff, (canvas.height >> 8) & 0xff];
+    const bitmapData = [];
+    
+    // Convert pixels to 1-bit monochrome
+    for (let y = 0; y < canvas.height; y++) {
+        for (let x = 0; x < widthBytes; x++) {
+            let byte = 0;
+            for (let bit = 0; bit < 8; bit++) {
+                const pxX = x * 8 + bit;
+                if (pxX < canvas.width) {
+                    const i = (y * canvas.width + pxX) * 4;
+                    // Check if pixel is dark (black text) or light (white bg)
+                    const isDark = (pixels[i] < 128 && pixels[i+1] < 128 && pixels[i+2] < 128);
+                    if (isDark) byte |= (1 << (7 - bit));
+                }
+            }
+            bitmapData.push(byte);
+        }
+    }
+
+    // 6. Send to printer
+    const fullCommand = new Uint8Array([...bitmapHeader, ...bitmapData]);
+    
+    try {
+        if (S.prn.m === "ble") {
+            await bleSend(fullCommand);
+        } else {
+            // Fallback to browser print if not using Bluetooth
+            window.print();
+        }
+    } catch(e) {
+        alert("Print failed: " + e.message);
+    }
+}
+
+  // --- NEW: Cash Drawer Kick ---
+async function openCashDrawer() {
+    // ESC/POS command to kick drawer pin 2 (standard) and pin 5 (fallback)
+    const kickPin2 = new Uint8Array([0x1B, 0x70, 0x00, 0x3C, 0xFA]);
+    const kickPin5 = new Uint8Array([0x1B, 0x70, 0x01, 0x3C, 0xFA]);
+    
+    try {
+        if (S.prn.m === "ble" && bleC) {
+            // If connected via Bluetooth
+            await bleC.writeValue(kickPin2);
+        } else if (S.prn.m === "rawbt") {
+            // If using RawBT on Android
+            let t = "";
+            for (let i = 0; i < kickPin2.length; i++) t += String.fromCharCode(kickPin2[i]);
+            location.href = "intent:base64," + btoa(t) + "#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;";
+        } else {
+            console.log("Cash drawer kick sent (requires Bluetooth/RawBT connection).");
+        }
+    } catch(e) {
+        console.error("Drawer kick failed:", e);
+    }
+}
+  
 const LOGO="data:image/png;base64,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",K="koinonia_pos_v1",$=s=>document.querySelector(s),P=n=>"₱"+(+n).toLocaleString("en-PH",{minimumFractionDigits:2,maximumFractionDigits:2});
 const today=()=>new Date().toLocaleDateString("en-CA"),esc=s=>String(s).replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]));
 const IC={z:["16oz"],t:"Iced"},HC={z:["8oz"],t:"Hot",nx:1},SD={z:["16oz"],t:"Iced",nx:1};
@@ -247,6 +347,12 @@ $("#ok").onclick=()=>{const t=+$("#tn").value||0;if(t<c.total-0.001){alert("Amou
 const dt=new Date(),dd=today();if(S.seq.d!=dd)S.seq={d:dd,n:0};S.seq.n++;
 const ord={no:String(S.seq.n).padStart(3,"0"),d:dd,t:dt.toLocaleTimeString("en-PH",{hour:"2-digit",minute:"2-digit"}),items:cart.map(l=>({n:l.n+" ("+l.d+")",b:l.n,c:l.c,q:l.q,p:l.p})),sub:c.sub,disc:c.d,total:c.total,vat:c.vat,m:pm,ref:pm=="Cash"?"":$("#rn").value,paid:t,chg:Math.max(0,t-c.total),ty,cn:$("#cn").value.trim(),v:false,st:"new",ts:Date.now(),by:me?me.n:"",sh:S.shift?S.shift.id:0};
 S.orders.push(ord);save();cart=[];dc=false;$("#cn").value="";$("#cart").classList.remove("open");draw();que();showRc(ord)}};
+  S.orders.push(ord);save();cart=[];dc=false;$("#cn").value="";$("#cart").classList.remove("open");draw();que();showRc(ord);
+
+// NEW: Open cash drawer if payment is Cash
+if (pm === "Cash") {
+    openCashDrawer();
+}
 function rcHTML(r){const L=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
 return`<div class="rc"><img src="${LOGO}" alt=""><div style="text-align:center"><b>${esc(S.set.name)}</b><br>${esc(S.set.addr)}</div><hr>${L("Order #"+r.no,r.ty)}${r.cn?L("Name",esc(r.cn)):""}${L(r.d,r.t)}<hr>${r.items.map(i=>`<div>${esc(i.n)}</div>`+L(`&nbsp;&nbsp;${i.q} x ${P(i.p)}`,P(i.q*i.p))).join("")}<hr>${L("Subtotal",P(r.sub))}${r.disc?L("PWD/Senior disc.","−"+P(r.disc)):""}<b>${L("TOTAL",P(r.total))}</b>${r.vat?L("VAT incl. (12%)",P(r.vat)):""}${L("Paid ("+r.m+")",P(r.paid))}${L("Change",P(r.chg))}${r.ref?L("Ref",esc(r.ref)):""}<hr><div style="text-align:center">Thank you! See you again.<br>This is not an official receipt.</div></div>`}
 /* ---- Thermal printing (ESC/POS) ---- */
@@ -278,8 +384,7 @@ const by=escBytes(el,+S.prn.cols||48,S.prn.cut!==false);
 try{if(m=="ble")await bleSend(by);else rawbtSend(by)}catch(e){bleD=null;bleC=null;if(e&&e.name=="NotFoundError")return;alert("Could not print: "+(e.message||e)+"\nCheck the printer is on and in range, then tap Print again. You can change the method in Admin > Printer.")}}
 function testPrint(){const n=+S.prn.cols||48,r="1234567890".repeat(8).slice(0,n),h=document.createElement("div");h.innerHTML=`<div class="rc"><div style="text-align:center"><b>${esc(S.set.name)}</b><br>Printer test</div><hr><div class="r"><span>Left text</span><span>Right text</span></div><div>${r}</div><hr><div style="text-align:center">If the number line above wraps,<br>lower Characters per line.</div></div>`;
 const by=escBytes(h.firstChild,n,S.prn.cut!==false);if(S.prn.m=="browser"){$("#rc").innerHTML=h.innerHTML;print();return}
-(S.prn.m=="ble"?bleSend(by):Promise.resolve(rawbtSend(by))).catch(e=>{bleD=null;bleC=null;if(!e||e.name!="NotFoundError")alert("Could not print: "+(e.message||e))})}
-function showRc(r){$("#rc").innerHTML=rcHTML(r);modal(`<div style="background:#fff;border-radius:8px;padding:4px">${rcHTML(r)}</div><button class="btn" onclick="prt()">Print receipt</button><button class="btn alt" onclick="close()">New order</button>`)}
+(S.prn.m=="ble"?bleSend(by):Promise.resolve(rawbtSend(by))).catch(e=>{bleD=null;bleC=null;if(!e||e.name!="NotFoundError")alert("Could not print: "+(e.message||e))})}function showRc(r){$("#rc").innerHTML=rcHTML(r);modal(`<div style="background:#fff;border-radius:8px;padding:4px">${rcHTML(r)}</div><button class="btn" onclick="printViaCanvas()">Print receipt</button><button class="btn alt" onclick="close()">New order</button>`)}
 // Reports
 const live=d=>S.orders.filter(r=>r.d==d&&!r.v);
 function rep(){const d=$("#rd").value,all=S.orders.filter(r=>r.d==d),L=live(d),sum=f=>L.filter(f).reduce((a,r)=>a+r.total,0),sold={};

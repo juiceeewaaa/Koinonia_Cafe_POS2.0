@@ -56,7 +56,6 @@
     }
     return realSet(key, value);
   };
-
   const refresh = () => {
     Object.keys(KEY_MAP).forEach(k => {
       const xhr = new XMLHttpRequest();
@@ -65,16 +64,18 @@
         if (xhr.status === 200 && xhr.responseText && xhr.responseText !== 'null') {
           if (xhr.responseText !== cache[k]) {
             cache[k] = xhr.responseText;
-            // Tell the HTML page to redraw
             window.dispatchEvent(new CustomEvent('koinonia-sync', { detail: k }));
           }
         }
       };
       xhr.send();
     });
+    window.dispatchEvent(new CustomEvent('koinonia-refreshed'));
   };
   
   // Keep the 15-second background poll just in case they leave it open
   setInterval(refresh, 15000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+    window.koinoniaRefresh = refresh;
+  window.addEventListener('koinonia-refresh', refresh);
 })();

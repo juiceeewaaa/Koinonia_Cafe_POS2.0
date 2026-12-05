@@ -49,6 +49,16 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gd);outline-offs
   body{background:#fff !important;color:#000}
 }
 
-/* POS: flagged drinks */
-.it.so{opacity:.6;outline:1px dashed var(--gd)}
-.sob{display:block;color:var(--gd);font-size:12px;font-weight:700}
+
+/* POS: drink grid, even cards */
+#grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr)) !important;grid-auto-rows:1fr !important;align-items:stretch !important;gap:12px !important;padding:14px !important}
+.it{background:var(--glass) !important;border:1px solid var(--glass-line) !important;border-radius:16px !important;padding:12px !important;min-height:120px !important;height:auto;display:flex !important;flex-direction:column;justify-content:flex-start !important;gap:4px}
+.it b{font-size:16px;line-height:1.25;letter-spacing:.2px}
+.it .sz{margin-top:auto !important;padding-top:8px;display:flex;gap:8px}
+.it .sz button{color:var(--tx) !important;background:rgba(224,49,49,.16) !important;border:1.5px solid var(--mr) !important;border-radius:10px !important;padding:10px 4px !important;font-size:15px}
+.it .sz button:active,.it .sz button.fl{background:var(--mr) !important;color:#fff !important}
+/* flagged drinks: still readable, clearly marked */
+.it.so{border:1px dashed var(--gd) !important}
+.it.so .sz button{background:rgba(255,255,255,.06) !important;border-color:rgba(255,193,94,.55) !important}
+.sob{display:inline-block;align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(255,193,94,.16);color:var(--gd);border-radius:10px;padding:2px 9px;font-size:12px;font-weight:700}
+@media(max-width:700px){#grid{grid-template-columns:repeat(2,1fr) !important;gap:8px !important;padding:8px !important}.it{min-height:110px !important;padding:10px !important}}

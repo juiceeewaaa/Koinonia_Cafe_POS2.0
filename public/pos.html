@@ -224,7 +224,7 @@ const cats=()=>[...new Set(S.menu.map(m=>m.c))];
 const ms=()=>S.menu.filter(m=>m.c==cat),tf=()=>{const t=[...new Set(ms().map(m=>m.t||""))];return t.length==1?t[0]:""},szs=m=>m.z||["12oz","16oz"],pz=(m,z,x)=>m.p+(m.z?0:(z=="16oz"?+S.set.s16:0))+(x&&!m.nx?+S.set.shot:0);
 function tabs(){if(!cats().includes(cat))cat=cats()[0];$("#tabs").innerHTML=cats().map(c=>`<button class="tab ${c==cat?"on":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
 $("#opts").innerHTML=(tf()?`<span class="chip on">${tf()} only</span>`:["Iced","Hot"].map(t=>`<button class="chip ${o.t==t?"on":""}" data-o="${t}">${t}</button>`).join(""))+(ms().every(m=>m.nx)?"":`<button class="chip ${o.x?"on":""}" data-o="x">${o.x?"✓ ":"+ "}Extra shot (+${P(S.set.shot)})</button>`)+`<span style="color:var(--mu);font-size:13px">${ms().every(m=>m.z)?"Tap a size to add it to the order":"Tap 12oz or 16oz on a drink to add it"}</span>`;
-$("#grid").innerHTML=ms().map(m=>`<div class="it${window.flag&&flag(m)?" so":""}"><b>${esc(m.n)}</b>${window.flag&&flag(m)?`<small class="sob">${esc(flag(m))}</small>`:""}<div class="sz">${szs(m).map(z=>`<button data-id="${m.id}" data-s="${z}">${z}<br>${P(pz(m,z,o.x))}</button>`).join("")}</div></div>`).join("")}
+$("#grid").innerHTML=ms().map(m=>`<div class="it${window.flag&&flag(m)?" so":""}"><b>${esc(m.n)}</b>${window.flag&&flag(m)?`<small class="sob" title="${esc(flag(m))}">${esc(flag(m))}</small>`:""}<div class="sz">${szs(m).map(z=>`<button data-id="${m.id}" data-s="${z}">${z}<br>${P(pz(m,z,o.x))}</button>`).join("")}</div></div>`).join("")}
 $("#tabs").onclick=e=>{const c=e.target.dataset.c;if(c){cat=c;tabs()}};
 $("#opts").onclick=e=>{const k=e.target.dataset.o;if(!k)return;if(k=="Hot"||k=="Iced")o.t=k;if(k=="x")o.x=!o.x;tabs()};
 $("#grid").onclick=e=>{const b=e.target.closest("button[data-s]");if(!b)return;const sz=b.dataset.s,m=S.menu.find(x=>x.id==b.dataset.id),t=m.t||o.t,xs=o.x&&!m.nx;
@@ -440,7 +440,7 @@ $("#rd").value=today();tabs();draw();que();login();
 (function(){var COST=null,INV={on:{},soldOut:{}};
 function ld(){Promise.all([fetch("/api/cost").then(function(r){return r.json()}),fetch("/api/inv").then(function(r){return r.json()})]).then(function(a){COST=a[0];INV=a[1]||INV;try{if(document.getElementById("grid")&&typeof tabs==="function")tabs()}catch(e){}}).catch(function(){})}
 function lack(m,z){var r=COST&&COST.rec&&COST.rec[m.id+"|"+z],out=[];if(!r)return out;r.lines.forEach(function(l){var on=INV.on&&INV.on[l.i];if(on!==undefined&&on<(+l.q||0)){var x=(COST.ing||[]).filter(function(g){return g.id===l.i})[0];out.push(x?x.n:"an ingredient")}});return out}
-window.flag=function(m){if(INV.soldOut&&INV.soldOut[m.id])return"Sold out";var zs=m.z||["12oz","16oz"];return zs.every(function(z){return lack(m,z).length})?"No "+lack(m,zs[0]).join(", ")+" left":""};
+window.flag=function(m){if(INV.soldOut&&INV.soldOut[m.id])return"Sold out";var zs=m.z||["12oz","16oz"];return zs.every(function(z){return lack(m,z).length})?(function(l){return "Low: "+(l.length>2?l[0]+" +"+(l.length-1)+" more":l.join(", "))})(lack(m,zs[0])):""};
 window.warn=function(m,z){if(INV.soldOut&&INV.soldOut[m.id])return m.n+" is marked Sold out.";var l=lack(m,z);return l.length?"No "+l.join(", ")+" left for "+m.n+".":""};
 window.invRefresh=ld;ld();setInterval(ld,20000)})();
 </script>

@@ -441,7 +441,7 @@ $("#rd").value=today();tabs();draw();que();login();
 (function(){var COST=null,INV={on:{},soldOut:{}};
 function ld(){Promise.all([fetch("/api/cost").then(function(r){return r.json()}),fetch("/api/inv").then(function(r){return r.json()})]).then(function(a){COST=a[0];INV=a[1]||INV;try{lowDraw()}catch(e){}try{if(document.getElementById("grid")&&typeof tabs==="function")tabs()}catch(e){}}).catch(function(){})}
 function lack(m,z){var r=COST&&COST.rec&&COST.rec[m.id+"|"+z],out=[];if(!r)return out;r.lines.forEach(function(l){var on=INV.on&&INV.on[l.i];if(on!==undefined&&on<(+l.q||0)){var x=(COST.ing||[]).filter(function(g){return g.id===l.i})[0];out.push(x?x.n:"an ingredient")}});return out}
-window.flag=function(m){if(INV.soldOut&&INV.soldOut[m.id])return"Sold out";var zs=m.z||["12oz","16oz"];return zs.every(function(z){return lack(m,z).length})?(function(l){return "Low: "+(l.length>2?l[0]+" +"+(l.length-1)+" more":l.join(", "))})(lack(m,zs[0])):""};
+window.flag=function(m){if(INV.soldOut&&INV.soldOut[m.id])return"Sold out";var zs=m.z||["12oz","16oz"];return zs.every(function(z){return lack(m,z).length})?"Low stock":""};
 window.warn=function(m,z){if(INV.soldOut&&INV.soldOut[m.id])return m.n+" is marked Sold out.";var l=lack(m,z);return l.length?"No "+l.join(", ")+" left for "+m.n+".":""};
 function lowDraw(){var bar=document.getElementById("lowbar");if(!bar||!COST)return;var signed=false;try{signed=!!me}catch(e){}
 var low=(COST.ing||[]).filter(function(x){var q=INV.on&&INV.on[x.id],m=INV.meta&&INV.meta[x.id];return q!==undefined&&(q<=0||(m&&q<=m.reorder))});

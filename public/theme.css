@@ -62,3 +62,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gd);outline-offs
 .it.so .sz button{background:rgba(255,255,255,.06) !important;border-color:rgba(255,193,94,.55) !important}
 .sob{display:inline-block;align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(255,193,94,.16);color:var(--gd);border-radius:10px;padding:2px 9px;font-size:12px;font-weight:700}
 @media(max-width:700px){#grid{grid-template-columns:repeat(2,1fr) !important;gap:8px !important;padding:8px !important}.it{min-height:110px !important;padding:10px !important}}
+
+/* queue notes, flashing Queue button, low-stock banner */
+.nt{color:var(--gd);font-weight:700;font-size:14px;margin:2px 0 4px}
+.nb.qflash{animation:qf 1s ease-in-out infinite}
+@keyframes qf{0%,100%{box-shadow:0 0 0 0 rgba(255,193,94,.0)}50%{box-shadow:0 0 0 6px rgba(255,193,94,.55);background:var(--gd) !important;color:#1a1204 !important}}
+#lowbar{align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 14px;background:linear-gradient(90deg,rgba(224,49,49,.30),rgba(255,193,94,.18));border-bottom:1px solid rgba(255,193,94,.45);font-size:14px}

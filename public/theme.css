@@ -68,3 +68,16 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gd);outline-offs
 .nb.qflash{animation:qf 1s ease-in-out infinite}
 @keyframes qf{0%,100%{box-shadow:0 0 0 0 rgba(255,193,94,.0)}50%{box-shadow:0 0 0 6px rgba(255,193,94,.55);background:var(--gd) !important;color:#1a1204 !important}}
 #lowbar{align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 14px;background:linear-gradient(90deg,rgba(224,49,49,.30),rgba(255,193,94,.18));border-bottom:1px solid rgba(255,193,94,.45);font-size:14px}
+
+/* POS drink cards v3: compact, solid, tidy (overrides earlier card rules) */
+#grid{grid-template-columns:repeat(auto-fill,minmax(176px,1fr)) !important;grid-auto-rows:auto !important;align-content:start !important;align-items:start !important;gap:10px !important;padding:12px !important}
+.it{background:#141417 !important;border:1px solid #2b2b31 !important;border-radius:14px !important;padding:12px !important;min-height:0 !important;height:auto !important;gap:10px !important;position:relative;transition:border-color .15s,transform .1s}
+.it:hover{border-color:rgba(255,193,94,.6) !important}
+.it b{font-size:15px !important;font-weight:700;line-height:1.25;letter-spacing:0;display:block;padding-right:2px}
+.it .sz{margin-top:0 !important;padding-top:0 !important;gap:8px !important}
+.it .sz button{background:rgba(224,49,49,.14) !important;border:1px solid rgba(224,49,49,.7) !important;border-radius:10px !important;padding:9px 4px !important;font-size:14px !important;font-weight:700;color:var(--tx) !important}
+.it .sz button:active,.it .sz button.fl{background:var(--mr) !important}
+.it.so{border:1px solid #2b2b31 !important;box-shadow:inset 3px 0 0 var(--gd)}
+.it.so .sz button{background:rgba(255,255,255,.05) !important;border-color:#3a3a42 !important}
+.sob{display:inline-block !important;align-self:flex-start;background:rgba(255,193,94,.15) !important;color:var(--gd) !important;border-radius:999px !important;padding:2px 9px !important;font-size:11px !important;font-weight:700;letter-spacing:.3px;text-transform:uppercase;margin-top:-4px}
+@media(max-width:700px){#grid{grid-template-columns:repeat(2,1fr) !important;gap:8px !important;padding:8px !important}.it{padding:10px !important}}

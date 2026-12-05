@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Koinonia Cafe Product Costing</title>
-<meta name="theme-color" content="#a50000">
+<meta name="theme-color" content="#09090b">
 <style>
 :root{--bg:#f4f4f5;--sf:#fff;--tx:#111827;--mr:#a50000;--bd:#e5e7eb;--mu:#6b7280;--ok:#1f7a48;--wn:#945700;--danger:#dc2626;color-scheme:light}
 *{box-sizing:border-box}
@@ -156,6 +156,7 @@ window.addEventListener('koinonia-sync', (e) => {
   }
 });
 </script>
+<link rel="stylesheet" href="/theme.css">
 </head>
 <body>
 <header>
@@ -167,6 +168,8 @@ window.addEventListener('koinonia-sync', (e) => {
     <button class="nb" data-v="ing">Ingredients</button>
     <button class="nb" data-v="prod">Products</button>
     <button class="nb" data-v="stk">Stock</button>
+    <button class="nb" data-v="inv">On hand</button>
+    <button class="nb" data-v="rcp">Recipes</button>
     <button class="nb" data-v="cfg">Settings</button>
   </nav>
 </header>
@@ -175,6 +178,8 @@ window.addEventListener('koinonia-sync', (e) => {
   <section class="view" id="ing"></section>
   <section class="view" id="prod"></section>
   <section class="view" id="stk"></section>
+  <section class="view" id="inv"><iframe title="On hand" style="display:block;width:100%;height:calc(100vh - 110px);border:0"></iframe></section>
+  <section class="view" id="rcp"><iframe title="Drink recipes" style="display:block;width:100%;height:calc(100vh - 110px);border:0"></iframe></section>
   <section class="view" id="cfg"></section>
 </div>
 <div id="modal-root"></div>
@@ -206,7 +211,7 @@ const stat=(id,z)=>{const r=C.rec[key(id,z)];if(!r||!r.lines.length)return null;
 let cur={id:null,z:"12oz",lines:[],pr:null,det:false,dirty:false,gc:null,q:"",cat:"All",flt:"all",more:false};
 function open(id,z){const r=C.rec[key(id,z)];Object.assign(cur,{undo:null,saved:false,id,z,lines:r?r.lines.map(x=>({...x})):[],pr:r?r.pr:null,dirty:false})}
 const leave=()=>{if(cur.dirty&&!confirm("You have unsaved changes to this recipe. Discard them?"))return false;if(cur.dirty)open(cur.id,cur.z);return true};
-function go(v){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==v));document.querySelectorAll(".nb").forEach(b=>b.classList.toggle("on",b.dataset.v==v));({calc,ing:ingV,prod,stk,cfg})[v]();scrollTo(0,0)}
+function go(v){document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==v));document.querySelectorAll(".nb").forEach(b=>b.classList.toggle("on",b.dataset.v==v));({calc,ing:ingV,prod,stk,cfg,inv:()=>{document.querySelector("#inv iframe").src="/inventory.html"},rcp:()=>{const f=document.querySelector("#rcp iframe");if(!f.getAttribute("src"))f.src="/recipes.html"}})[v]();scrollTo(0,0)}
 document.querySelector("nav").onclick=e=>{const v=e.target.dataset.v;if(!v||!leave())return;if(v=="calc")cur.det=false;go(v)};
 window.onbeforeunload=e=>{if(cur.dirty){e.preventDefault();e.returnValue=""}};
 const doneCount=()=>menu().reduce((t,m)=>t+szOf(m).filter(z=>stat(m.id,z)).length,0);

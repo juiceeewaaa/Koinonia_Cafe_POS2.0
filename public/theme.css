@@ -1,0 +1,54 @@
+/* Koinonia shared theme: black, brand red, gold. Load LAST in <head>. */
+:root:root:root{
+  --bg:#09090b; --sf:#151518; --tx:#f5efe6; --bd:#2b2b31; --mu:#a09a92;
+  --mr:#e03131; --gd:#ffc15e; --on:#fff;
+  --ok:#3ecf8e; --wn:#ffc15e; --danger:#ff5d5d;
+  --glass:rgba(255,255,255,.05); --glass-line:rgba(255,255,255,.10);
+  color-scheme:dark;
+}
+body{
+  background:
+    radial-gradient(900px 520px at 88% -12%,rgba(224,49,49,.24),transparent 60%),
+    radial-gradient(760px 460px at -10% 112%,rgba(255,193,94,.13),transparent 60%),
+    var(--bg) !important;
+  background-attachment:fixed !important;
+  color:var(--tx);
+}
+/* top bar */
+header{background:rgba(21,21,24,.82) !important;border-bottom:1px solid var(--glass-line) !important;box-shadow:0 2px 0 var(--mr),0 3px 14px rgba(255,193,94,.18)}
+@supports((backdrop-filter:blur(8px)) or (-webkit-backdrop-filter:blur(8px))){
+  header{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .cd,.dsh>*{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+}
+/* nav buttons */
+.nb{border-color:var(--glass-line) !important;color:var(--tx) !important;background:var(--glass) !important}
+.nb.on{background:linear-gradient(135deg,#e03131,#a50000) !important;border-color:var(--gd) !important;color:#fff !important;box-shadow:0 0 14px rgba(224,49,49,.45)}
+/* category tabs: gold */
+.tab{background:var(--glass) !important;color:var(--tx);border-color:rgba(255,193,94,.45) !important}
+.tab.on{background:var(--gd) !important;color:#1a1204 !important;border-color:var(--gd) !important}
+/* buttons */
+.btn{background:linear-gradient(135deg,#e03131,#b30f0f) !important;color:#fff !important;border-color:transparent !important;box-shadow:0 4px 14px rgba(224,49,49,.3)}
+.btn.alt{background:var(--glass) !important;color:var(--gd) !important;border:2px solid var(--gd) !important;box-shadow:none}
+.btn.danger{background:var(--danger) !important}
+/* cards and panels */
+.cd,.card,details,.tiles div{background:var(--glass) !important;border:1px solid var(--glass-line) !important;border-radius:16px !important}
+.card{border-radius:14px !important}
+.tiles b{color:var(--gd)}
+/* inputs */
+input,select,textarea{background:#0f0f12;color:var(--tx);border-color:var(--bd)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--gd);outline-offset:1px}
+/* status pills */
+.pill.ok{background:rgba(62,207,142,.18) !important;color:#6ee7a8 !important}
+.pill.bad{background:rgba(255,93,93,.18) !important;color:#ff8a8a !important}
+.pill.wait{background:rgba(255,193,94,.2) !important;color:var(--gd) !important}
+/* POS dashboard block */
+:root:root:root .dsh{--dbg:rgba(255,255,255,.03);--ink:#f5efe6;--ink-on:#09090b;--cd:rgba(255,255,255,.06);--ln:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.08)}
+/* printing stays plain */
+@media print{
+  :root:root:root{--bg:#fff;--sf:#fff;--tx:#000;--bd:#ccc;--mu:#555}
+  body{background:#fff !important;color:#000}
+}
+
+/* POS: flagged drinks */
+.it.so{opacity:.6;outline:1px dashed var(--gd)}
+.sob{display:block;color:var(--gd);font-size:12px;font-weight:700}

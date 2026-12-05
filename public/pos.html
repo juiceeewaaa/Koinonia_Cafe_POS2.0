@@ -169,9 +169,10 @@ td.r,th.r{text-align:right}
 <link rel="stylesheet" href="/theme.css">
 </head><body>
 <header><img id="lg" alt="Koinonia Cafe"><nav><span id="who" style="font-weight:700;white-space:nowrap"></span><button class="nb ow" data-v="dash">Dashboard</button><button class="nb" data-v="pos">Order</button><button class="nb" data-v="que">Queue<i id="qn" style="display:none"></i></button><button class="nb" data-v="rcp">Recipes</button><button class="nb" data-v="inv">Stock</button><button class="nb ow" data-v="rep">Reports</button><button class="nb ow" data-v="adm">Admin</button><button class="nb" id="sh">Open shift</button><button class="nb" id="lo">Log out</button></nav></header>
+<div id="lowbar" style="display:none"></div>
 <main>
 <section class="view on" id="pos"><div id="menu"><div id="tabs"></div><div id="opts"></div><div id="grid"></div><button class="btn" id="cb">No items yet</button></div>
-<aside id="cart"><button class="btn alt" id="cx">← Back to menu</button><div id="lines"></div><div class="cf"><input id="cn" placeholder="Customer name (optional)" maxlength="30" autocomplete="off" style="width:100%;margin-bottom:6px"><div style="display:flex;gap:6px;flex-wrap:wrap" id="ctl"></div>
+<aside id="cart"><button class="btn alt" id="cx">← Back to menu</button><div id="lines"></div><div class="cf"><input id="cn" placeholder="Customer name (optional)" maxlength="30" autocomplete="off" style="width:100%;margin-bottom:6px"><input id="ph" placeholder="Loyalty phone (optional)" inputmode="numeric" maxlength="11" autocomplete="off" style="width:100%;margin-bottom:6px"><div id="lyb" style="margin-bottom:6px"></div><div style="display:flex;gap:6px;flex-wrap:wrap" id="ctl"></div>
 <div class="row" style="margin-top:8px"><span>Subtotal</span><span id="st"></span></div><div class="row"><span id="dl">Discount</span><span id="dv"></span></div>
 <div class="row tot"><span>Total</span><span id="tt"></span></div><button class="btn" id="pay">Take payment</button><button class="btn alt" id="clr">Clear order</button></div></aside></section>
 <section class="view" id="inv"><iframe title="Stock" style="flex:1;width:100%;height:100%;border:0"></iframe></section>
@@ -229,13 +230,13 @@ $("#tabs").onclick=e=>{const c=e.target.dataset.c;if(c){cat=c;tabs()}};
 $("#opts").onclick=e=>{const k=e.target.dataset.o;if(!k)return;if(k=="Hot"||k=="Iced")o.t=k;if(k=="x")o.x=!o.x;tabs()};
 $("#grid").onclick=e=>{const b=e.target.closest("button[data-s]");if(!b)return;const sz=b.dataset.s,m=S.menu.find(x=>x.id==b.dataset.id),t=m.t||o.t,xs=o.x&&!m.nx;
 if(window.warn){const w=warn(m,sz);if(w&&!confirm(w+"\n\nAdd it anyway?"))return}
-const p=pz(m,sz,o.x),key=[m.id,t,sz,xs].join("|"),l=cart.find(x=>x.key==key);
+const p=pz(m,sz,o.x),key=[m.id,t,sz,xs].join("|"),l=cart.find(x=>x.key==key&&!x.nt);
 l?l.q++:cart.push({key,id:m.id,z:sz,x:xs,c:m.c,n:m.n,d:`${t}, ${sz}${xs?", +shot":""}`,p,q:1});draw();b.classList.add("fl");setTimeout(()=>b.classList.remove("fl"),300)};
-const calc=()=>{const sub=cart.reduce((a,l)=>a+l.p*l.q,0),d=dc?Math.round(sub*S.set.pwd)/100:0,total=sub-d;return{sub,d,total,vat:S.set.vat?Math.round(total/1.12*0.12*100)/100:0}};
-function draw(){const c=calc();$("#lines").innerHTML=cart.length?cart.map((l,k)=>`<div class="ln"><div><b>${esc(l.n)}</b><small>${esc(l.d)} · ${P(l.p)}</small></div><button class="q" data-k="${k}" data-a="-">−</button><b>${l.q}</b><button class="q" data-k="${k}" data-a="+">+</button></div>`).join(""):`<p style="color:var(--mu)">No items yet. Tap a drink to add it.</p>`;
-$("#st").textContent=P(c.sub);$("#dl").textContent=dc?`PWD/Senior ${S.set.pwd}%`:"Discount";$("#dv").textContent=dc?"−"+P(c.d):P(0);$("#tt").textContent=P(c.total);const nq=cart.reduce((a,l)=>a+l.q,0);$("#cb").textContent=nq?`View order · ${nq} item${nq>1?"s":""} · ${P(c.total)}`:"No items yet";
+const calc=()=>{const sub=cart.reduce((a,l)=>a+l.p*l.q,0),d=Math.min(sub,(dc?Math.round(sub*S.set.pwd)/100:0)+(window.RD&&cart.length?Math.min.apply(null,cart.map(l=>l.p)):0)),total=sub-d;return{sub,d,total,vat:S.set.vat?Math.round(total/1.12*0.12*100)/100:0}};
+function draw(){const c=calc();$("#lines").innerHTML=cart.length?cart.map((l,k)=>`<div class="ln"><div><b>${esc(l.n)}</b><small>${esc(l.d)} · ${P(l.p)}</small>${l.nt?`<small style="color:var(--gd)">📝 ${esc(l.nt)}</small>`:""}<button class="chip" data-k="${k}" data-a="note" style="margin-top:4px;padding:3px 10px">✎ Note</button></div><button class="q" data-k="${k}" data-a="-">−</button><b>${l.q}</b><button class="q" data-k="${k}" data-a="+">+</button></div>`).join(""):`<p style="color:var(--mu)">No items yet. Tap a drink to add it.</p>`;
+$("#st").textContent=P(c.sub);$("#dl").textContent=dc?`PWD/Senior ${S.set.pwd}%`:(window.RD?"Free drink (stamps)":"Discount");$("#dv").textContent=c.d?"−"+P(c.d):P(0);$("#tt").textContent=P(c.total);const nq=cart.reduce((a,l)=>a+l.q,0);$("#cb").textContent=nq?`View order · ${nq} item${nq>1?"s":""} · ${P(c.total)}`:"No items yet";
 $("#ctl").innerHTML=["Dine-in","Takeout","Delivery"].map(t=>`<button class="chip ${ty==t?"on":""}" data-t="${t}">${t}</button>`).join("")+`<button class="chip ${dc?"on":""}" data-d="1">PWD/Senior</button>`}
-$("#lines").onclick=e=>{const k=e.target.dataset.k;if(k==null)return;e.target.dataset.a=="+"?cart[k].q++:cart[k].q--;cart=cart.filter(l=>l.q>0);draw()};
+$("#lines").onclick=e=>{const k=e.target.dataset.k;if(k==null)return;if(e.target.dataset.a=="note"){window.noteFor&&noteFor(+k);return}e.target.dataset.a=="+"?cart[k].q++:cart[k].q--;cart=cart.filter(l=>l.q>0);draw()};
 $("#ctl").onclick=e=>{if(e.target.dataset.t)ty=e.target.dataset.t;if(e.target.dataset.d)dc=!dc;draw()};
 $("#clr").onclick=()=>{cart=[];dc=false;$("#cn").value="";draw()};
 const modal=h=>{$("#mb").innerHTML=h;$("#mod").classList.add("on")},close=()=>$("#mod").classList.remove("on");
@@ -249,8 +250,8 @@ const upd=()=>{const t=+$("#tn").value||0;$("#ch").textContent=P(Math.max(0,t-c.
 $("#mb").onclick=e=>{const d=e.target.dataset;if(d.m){pm=d.m;document.querySelectorAll(".pm").forEach(b=>b.classList.toggle("on",b==e.target));$("#rf").style.display=pm=="Cash"?"none":"block";if(pm!="Cash")$("#tn").value=c.total;upd()}if(d.v){$("#tn").value=d.v;upd()}};
 $("#ok").onclick=()=>{const t=+$("#tn").value||0;if(t<c.total-0.001){alert("Amount received is less than the total.");return}
 const dt=new Date(),dd=today();if(S.seq.d!=dd)S.seq={d:dd,n:0};S.seq.n++;
-const ord={no:String(S.seq.n).padStart(3,"0"),d:dd,t:dt.toLocaleTimeString("en-PH",{hour:"2-digit",minute:"2-digit"}),items:cart.map(l=>({n:l.n+" ("+l.d+")",b:l.n,c:l.c,q:l.q,p:l.p,id:l.id,z:l.z,x:!!l.x})),sub:c.sub,disc:c.d,total:c.total,vat:c.vat,m:pm,ref:pm=="Cash"?"":$("#rn").value,paid:t,chg:Math.max(0,t-c.total),ty,cn:$("#cn").value.trim(),v:false,st:"new",ts:Date.now(),by:me?me.n:"",sh:S.shift?S.shift.id:0};
-S.orders.push(ord);save();window.invRefresh&&setTimeout(window.invRefresh,2500);if(pm=="Cash"&&S.prn.dr!==false)kickDrawer();cart=[];dc=false;$("#cn").value="";$("#cart").classList.remove("open");draw();que();showRc(ord)}};
+const ord={no:String(S.seq.n).padStart(3,"0"),d:dd,t:dt.toLocaleTimeString("en-PH",{hour:"2-digit",minute:"2-digit"}),items:cart.map(l=>({n:l.n+" ("+l.d+")",b:l.n,c:l.c,q:l.q,p:l.p,id:l.id,z:l.z,x:!!l.x,nt:l.nt||""})),sub:c.sub,disc:c.d,total:c.total,vat:c.vat,m:pm,ref:pm=="Cash"?"":$("#rn").value,paid:t,chg:Math.max(0,t-c.total),ty,cn:$("#cn").value.trim(),v:false,st:"new",ts:Date.now(),by:me?me.n:"",sh:S.shift?S.shift.id:0};
+if(window.loyDone)loyDone(ord);S.orders.push(ord);save();window.invRefresh&&setTimeout(window.invRefresh,2500);if(pm=="Cash"&&S.prn.dr!==false)kickDrawer();cart=[];dc=false;$("#cn").value="";$("#cart").classList.remove("open");draw();que();showRc(ord)}};
 function rcHTML(r){const L=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
 return`<div class="rc"><img src="${LOGO}" alt=""><div style="text-align:center"><b>${esc(S.set.name)}</b><br>${esc(S.set.addr)}</div><hr>${L("Order #"+r.no,r.ty)}${r.cn?L("Name",esc(r.cn)):""}${L(r.d,r.t)}<hr>${r.items.map(i=>`<div>${esc(i.n)}</div>`+L(`&nbsp;&nbsp;${i.q} x ${P(i.p)}`,P(i.q*i.p))).join("")}<hr>${L("Subtotal",P(r.sub))}${r.disc?L("PWD/Senior disc.","−"+P(r.disc)):""}<b>${L("TOTAL",P(r.total))}</b>${r.vat?L("VAT incl. (12%)",P(r.vat)):""}${L("Paid ("+r.m+")",P(r.paid))}${L("Change",P(r.chg))}${r.ref?L("Ref",esc(r.ref)):""}<hr><div style="text-align:center">Thank you! See you again.<br>This is not an official receipt.</div></div>`}
 /* ---- Thermal printing (ESC/POS) ---- */
@@ -374,7 +375,7 @@ window.adminToast=toast;
 // Roles, shifts, queue, dashboard
 let me=null,dr=1;
 const allowed=()=>me.r=="owner"?["dash","pos","que","rcp","inv","rep","adm"]:["pos","que","rcp","inv"];
-function go(v){if(!allowed().includes(v))v=allowed()[0];document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==v));document.querySelectorAll(".nb[data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v==v));if(v=="rep")rep();if(v=="adm")adm();if(v=="dash")dash();if(v=="que")que();if(v=="rcp"){const f=document.querySelector("#rcp iframe");if(!f.getAttribute("src"))f.src="/recipes.html"}if(v=="inv")document.querySelector("#inv iframe").src="/inventory.html"}
+function go(v){if(!allowed().includes(v))v=allowed()[0];document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==v));document.querySelectorAll(".nb[data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v==v));if(v=="rep")rep();if(v=="adm")adm();if(v=="dash")dash();if(v=="que"){que();window.qClear&&qClear()}if(v=="rcp"){const f=document.querySelector("#rcp iframe");if(!f.getAttribute("src"))f.src="/recipes.html"}if(v=="inv")document.querySelector("#inv iframe").src="/inventory.html"}
 function shBtn(){$("#sh").textContent=S.shift?"Close shift":"Open shift"}
 let lu=null,lb="",lk=false;
 const lgG=()=>{const h=new Date().getHours();return h<12?"Good morning":h<18?"Good afternoon":"Good evening"},lgI=s=>esc((String(s.n||"").trim().charAt(0)||"?").toUpperCase());
@@ -400,8 +401,8 @@ $("#cs").onclick=()=>{const cn=+$("#cc").value||0,t1=Date.now();S.shifts.push({.
 const X=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`,rp=`<div class="rc"><img src="${LOGO}" alt=""><div style="text-align:center"><b>${esc(S.set.name)}</b><br>Shift report</div><hr>${X("Cashier",esc(s.by))}${X("Opened",new Date(s.t0).toLocaleString("en-PH"))}${X("Closed",new Date(t1).toLocaleString("en-PH"))}<hr>${X("Orders",O.length)}${X("Total sales",P(sx(O)))}${X("Cash sales",P(cashOf(O)))}${X("GCash",P(sx(O.filter(r=>r.m=="GCash"))))}${X("Maya",P(sx(O.filter(r=>r.m=="Maya"))))}<hr>${X("Starting cash",P(s.c0))}${X("Expected cash",P(ex))}${X("Counted cash",P(cn))}<b>${X("Over / short",P(cn-ex))}</b></div>`;
 $("#rc").innerHTML=rp;modal(`<div style="background:#fff;border-radius:8px;padding:4px">${rp}</div><button class="btn" onclick="prt()">Print report</button><button class="btn alt" id="dn">Done</button>`);$("#dn").onclick=()=>{close();login()}}}
 $("#sh").onclick=()=>S.shift?closeShift():openShift();
-function que(){const L=S.orders.filter(r=>r.st=="new"&&!r.v),n=$("#qn");n.textContent=L.length;n.style.display=L.length?"":"none";
-$("#qb").innerHTML=L.length?L.map(r=>{const m=Math.floor((Date.now()-r.ts)/60000);return`<div class="card" style="border-color:${m>=10?"var(--mr)":m>=5?"var(--gd)":"var(--bd)"}"><div class="row"><b>#${r.no} · ${r.ty}</b><span>${m} min</span></div>${r.cn?`<div style="font-weight:700;color:var(--mr)">${esc(r.cn)}</div>`:""}${r.items.map(i=>`<div>${i.q} × ${esc(i.n)}</div>`).join("")}<button class="btn" data-q="${r.d}|${r.no}">Mark done</button></div>`}).join(""):`<p style="color:var(--mu)">No pending drinks. New orders appear here after payment.</p>`}
+function que(){const L=S.orders.filter(r=>r.st=="new"&&!r.v),n=$("#qn");n.textContent=L.length;n.style.display=L.length?"":"none";window.qAlert&&qAlert(L);
+$("#qb").innerHTML=L.length?L.map(r=>{const m=Math.floor((Date.now()-r.ts)/60000);return`<div class="card" style="border-color:${m>=10?"var(--mr)":m>=5?"var(--gd)":"var(--bd)"}"><div class="row"><b>#${r.no} · ${r.ty}</b><span>${m} min</span></div>${r.cn?`<div style="font-weight:700;color:var(--mr)">${esc(r.cn)}</div>`:""}${r.items.map(i=>`<div style="margin:4px 0">${i.q} × ${esc(i.n)}${i.nt?`<div class="nt">📝 ${esc(i.nt)}</div>`:""}${i.id?` <button class="chip rb" data-r="${esc(i.id)}|${esc(i.z||"")}|${i.x?1:0}|${esc(i.b||"")}">Recipe</button>`:""}</div>`).join("")}<button class="btn" data-q="${r.d}|${r.no}">Mark done</button></div>`}).join(""):`<p style="color:var(--mu)">No pending drinks. New orders appear here after payment.</p>`}
 $("#qb").onclick=e=>{const k=e.target.dataset.q;if(!k)return;const[d,n]=k.split("|"),r=S.orders.find(r=>r.d==d&&r.no==n);r.st="done";save();que()};setInterval(que,30000);
 const rg=(n,o)=>[...Array(n)].map((_,k)=>{const d=new Date();d.setDate(d.getDate()-o-(n-1-k));return d.toLocaleDateString("en-CA")});
 const bars=(rows,f)=>{const m=Math.max(1,...rows.map(r=>r[1]));return rows.length?rows.map(([n,v])=>`<div class="hr"><span title="${esc(n)}">${esc(n)}</span><u style="width:${v/m*45}%"></u><em>${f?f(v):v}</em></div>`).join(""):`<p style="color:var(--mu)">No data yet.</p>`};
@@ -438,10 +439,55 @@ $("#cb").onclick=()=>$("#cart").classList.add("open");$("#cx").onclick=()=>$("#c
 $("#rd").value=today();tabs();draw();que();login();
 </script><script>
 (function(){var COST=null,INV={on:{},soldOut:{}};
-function ld(){Promise.all([fetch("/api/cost").then(function(r){return r.json()}),fetch("/api/inv").then(function(r){return r.json()})]).then(function(a){COST=a[0];INV=a[1]||INV;try{if(document.getElementById("grid")&&typeof tabs==="function")tabs()}catch(e){}}).catch(function(){})}
+function ld(){Promise.all([fetch("/api/cost").then(function(r){return r.json()}),fetch("/api/inv").then(function(r){return r.json()})]).then(function(a){COST=a[0];INV=a[1]||INV;try{lowDraw()}catch(e){}try{if(document.getElementById("grid")&&typeof tabs==="function")tabs()}catch(e){}}).catch(function(){})}
 function lack(m,z){var r=COST&&COST.rec&&COST.rec[m.id+"|"+z],out=[];if(!r)return out;r.lines.forEach(function(l){var on=INV.on&&INV.on[l.i];if(on!==undefined&&on<(+l.q||0)){var x=(COST.ing||[]).filter(function(g){return g.id===l.i})[0];out.push(x?x.n:"an ingredient")}});return out}
 window.flag=function(m){if(INV.soldOut&&INV.soldOut[m.id])return"Sold out";var zs=m.z||["12oz","16oz"];return zs.every(function(z){return lack(m,z).length})?(function(l){return "Low: "+(l.length>2?l[0]+" +"+(l.length-1)+" more":l.join(", "))})(lack(m,zs[0])):""};
 window.warn=function(m,z){if(INV.soldOut&&INV.soldOut[m.id])return m.n+" is marked Sold out.";var l=lack(m,z);return l.length?"No "+l.join(", ")+" left for "+m.n+".":""};
+function lowDraw(){var bar=document.getElementById("lowbar");if(!bar||!COST)return;var signed=false;try{signed=!!me}catch(e){}
+var low=(COST.ing||[]).filter(function(x){var q=INV.on&&INV.on[x.id],m=INV.meta&&INV.meta[x.id];return q!==undefined&&(q<=0||(m&&q<=m.reorder))});
+if(!signed||!low.length||window._lowHide===low.length){bar.style.display="none";return}
+bar.innerHTML="<span>⚠ <b>"+low.length+" item"+(low.length>1?"s":"")+" running low</b> · "+low.slice(0,4).map(function(x){return esc(x.n)}).join(", ")+(low.length>4?" +"+(low.length-4)+" more":"")+"</span><span><button class=\"chip\" id=\"lowgo\">View stock</button><button class=\"chip\" id=\"lowx\">✕</button></span>";bar.style.display="flex";
+document.getElementById("lowgo").onclick=function(){go("inv")};document.getElementById("lowx").onclick=function(){window._lowHide=low.length;bar.style.display="none"}}
+function nm(q){return Math.round(q*100)/100}
+window.recipeFor=function(id,z,x){var r=COST&&COST.rec&&COST.rec[id+"|"+z];if(!r||!r.lines.length)return"";var ing={};(COST.ing||[]).forEach(function(g){ing[g.id]=g});
+return"<ul style=\"padding-left:18px;line-height:1.7\">"+r.lines.map(function(l){var g=ing[l.i];return"<li><b>"+nm(+l.q||0)+" "+esc(g?g.u:"")+"</b> "+esc(g?g.n:"ingredient")+"</li>"}).join("")+(x==="1"?"<li><b>+ Extra shot</b> of espresso</li>":"")+"</ul>"};
 window.invRefresh=ld;ld();setInterval(ld,20000)})();
+</script>
+<script>
+(function(){
+var LN=10; /* stamps needed for one free drink */
+function norm(p){return (p||"").replace(/\D/g,"")}
+/* order notes */
+window.noteFor=function(k){var l=cart[k];if(!l)return;var Q=["Less ice","No ice","Extra ice","Less sweet","No sugar","Less milk"];
+modal('<h2 style="margin-top:0">Note · '+esc(l.n)+'</h2><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'+Q.map(function(q){return '<button class="chip" data-nq="'+q+'">'+q+'</button>'}).join("")+'</div><input id="nti" maxlength="60" style="width:100%" placeholder="e.g. less ice, no sugar"><button class="btn" id="nts">Save note</button><button class="btn alt" id="ntc">Close</button>');
+var i=document.getElementById("nti");i.value=l.nt||"";
+document.querySelectorAll("[data-nq]").forEach(function(b){b.onclick=function(){var v=i.value.trim();var q=b.getAttribute("data-nq");if(v.toLowerCase().indexOf(q.toLowerCase())<0)i.value=v?v+", "+q.toLowerCase():q}});
+document.getElementById("nts").onclick=function(){l.nt=i.value.trim();close();draw()};document.getElementById("ntc").onclick=close};
+/* recipe popup on queue cards */
+document.getElementById("qb").addEventListener("click",function(e){var b=e.target.closest(".rb");if(!b)return;var a=b.getAttribute("data-r").split("|"),h=window.recipeFor?recipeFor(a[0],a[1],a[2]):"";
+modal('<h2 style="margin-top:0">'+esc(a[3])+' · '+esc(a[1])+'</h2>'+(h||'<p>No costed recipe saved for this drink yet.</p>')+'<button class="btn" id="rgo">Open Recipes tab</button><button class="btn alt" id="rcl">Close</button>');
+document.getElementById("rcl").onclick=close;document.getElementById("rgo").onclick=function(){close();go("rcp");var f=document.querySelector("#rcp iframe");f.src="/recipes.html#"+encodeURIComponent(a[3])}});
+/* new-order sound + flashing Queue button */
+var seen={},init=false,sndOn=localStorage.getItem("koi_snd")!=="0",ctx=null,AC=window.AudioContext||window.webkitAudioContext;
+document.addEventListener("click",function(){try{ctx=ctx||new AC();if(ctx.state==="suspended")ctx.resume()}catch(e){}});
+function beep(){try{ctx=ctx||new AC();[880,1175,880].forEach(function(f,n){var o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+n*.18;o.frequency.value=f;o.connect(g);g.connect(ctx.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.16);o.start(t);o.stop(t+.17)})}catch(e){}}
+window.qAlert=function(L){var fresh=L.filter(function(r){return !seen[r.ts]});L.forEach(function(r){seen[r.ts]=1});if(!init){init=true;return}
+fresh=fresh.filter(function(r){return !(window._own&&window._own[r.ts])});if(!fresh.length)return;
+var b=document.querySelector('.nb[data-v="que"]');if(b&&!b.classList.contains("on"))b.classList.add("qflash");if(sndOn)beep()};
+window.qClear=function(){var b=document.querySelector('.nb[data-v="que"]');if(b)b.classList.remove("qflash")};
+var h2=document.querySelector("#que h2");if(h2){h2.insertAdjacentHTML("afterend",'<button class="chip" id="snd" style="margin-bottom:8px"></button>');var sb=document.getElementById("snd");var sd=function(){sb.textContent=sndOn?"🔔 Sound on":"🔕 Sound off"};sd();sb.onclick=function(){sndOn=!sndOn;localStorage.setItem("koi_snd",sndOn?"1":"0");sd();if(sndOn)beep()}}
+/* loyalty stamps */
+window.loyPhone=function(){var p=norm(document.getElementById("ph").value);return p.length>=10?p:""};
+function loyDraw(){var el=document.getElementById("lyb"),p=loyPhone();if(!el)return;if(!p||!cart.length&&!window.RD){if(!p)window.RD=false;if(!p){el.innerHTML="";return}}
+S.loy=S.loy||{};var m=S.loy[p],st=m?m.st:0,free=Math.floor(st/LN);if(!free||!cart.length)window.RD=false;
+el.innerHTML='<small>'+(m&&m.n?esc(m.n):(m?"Member":"New member"))+' · '+(st%LN)+'/'+LN+' stamps'+(free?' · <b style="color:var(--gd)">'+free+' free drink'+(free>1?'s':'')+'</b>':'')+'</small>'+(free&&cart.length?' <button class="chip'+(window.RD?' on':'')+'" id="rdm">'+(window.RD?'✓ Free drink applied':'Use free drink')+'</button>':'');
+var r=document.getElementById("rdm");if(r)r.onclick=function(){window.RD=!window.RD;draw()}}
+var _d=draw;draw=function(){_d();loyDraw()};
+document.getElementById("ph").addEventListener("input",function(){loyDraw();draw()});
+document.getElementById("clr").addEventListener("click",function(){window.RD=false;document.getElementById("ph").value="";draw()});
+window.loyDone=function(o){window._own=window._own||{};window._own[o.ts]=1;var p=loyPhone();if(!p)return;S.loy=S.loy||{};
+var m=S.loy[p]||(S.loy[p]={n:"",st:0,t:0}),n=o.items.reduce(function(a,i){return a+i.q},0);
+if(window.RD){m.st=Math.max(0,m.st-LN);n=Math.max(0,n-1)}m.st+=n;if(!m.n&&o.cn)m.n=o.cn;m.t=Date.now();o.ph=p;o.lr=window.RD?1:0;window.RD=false;document.getElementById("ph").value=""};
+})();
 </script>
 </body></html>

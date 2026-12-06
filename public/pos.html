@@ -280,16 +280,39 @@ if(!bleD.gatt.connected){bleC=null;await bleD.gatt.connect()}
 if(!bleC)bleC=await bleFind();if(!bleC)throw new Error("No writable Bluetooth channel found. This printer may be Bluetooth Classic only. Switch to RawBT.");return bleC}
 async function bleSend(by){const c=await bleConn(false);let sz=100;for(let i=0;i<by.length;){const ch=by.slice(i,i+sz);try{if(c.properties.writeWithoutResponse)await c.writeValueWithoutResponse(ch);else await c.writeValue(ch)}catch(e){if(sz>20){sz=20;continue}throw e}i+=ch.length;await new Promise(r=>setTimeout(r,15))}}
 function rawbtSend(by){let t="";for(let i=0;i<by.length;i+=8192)t+=String.fromCharCode.apply(null,by.subarray(i,i+8192));location.href="intent:base64,"+btoa(t)+"#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;"}
+/* ---- USB / COM port printing (Web Serial) and USB direct (WebUSB) ---- */
+let serP=null,usbD=null,usbE=null;
+async function serConn(pick){
+if(!navigator.serial)throw new Error("This browser can't use USB / COM port printing. Use Chrome or Edge on a computer, with the page opened over https.");
+if(pick){if(serP&&serP.writable){try{await serP.close()}catch(e){}}serP=await navigator.serial.requestPort()}
+else if(!serP){serP=(await navigator.serial.getPorts())[0]||null;if(!serP)serP=await navigator.serial.requestPort()}
+if(!serP.writable){try{await serP.open({baudRate:+S.prn.baud||9600})}catch(e){if(!e||e.name!="InvalidStateError")throw e}}
+return serP}
+async function serSend(by){const p=await serConn(false),w=p.writable.getWriter();try{for(let i=0;i<by.length;i+=512){await w.write(by.slice(i,i+512));await new Promise(r=>setTimeout(r,10))}}finally{w.releaseLock()}}
+async function usbConn(pick){
+if(!navigator.usb)throw new Error("This browser can't use USB direct printing. Use Chrome or Edge on a computer, with the page opened over https.");
+if(pick){usbE=null;usbD=await navigator.usb.requestDevice({filters:[]})}
+else if(!usbD){usbD=(await navigator.usb.getDevices())[0]||null;if(!usbD)usbD=await navigator.usb.requestDevice({filters:[]})}
+if(!usbD.opened)await usbD.open();
+if(usbE)return usbD;
+if(usbD.configuration===null)await usbD.selectConfiguration(1);
+let f=null;for(const i of usbD.configuration.interfaces)for(const a of i.alternates){const ep=a.endpoints.find(e=>e.direction=="out"&&e.type=="bulk");if(ep&&(!f||a.interfaceClass==7))f={n:i.interfaceNumber,ep:ep.endpointNumber}}
+if(!f)throw new Error("No printer channel was found on that USB device.");
+try{await usbD.claimInterface(f.n)}catch(e){throw new Error("Windows is using this printer's driver, so the browser can't take it over. Choose \"USB / COM port\" or \"Browser print\" instead.")}
+usbE=f;return usbD}
+async function usbSend(by){const d=await usbConn(false);for(let i=0;i<by.length;i+=4096)await d.transferOut(usbE.ep,by.slice(i,i+4096))}
+function txReset(){bleD=null;bleC=null;if(serP){try{serP.close()}catch(e){}serP=null}usbE=null}
+async function txSend(by){const m=S.prn.m;if(m=="ble")return bleSend(by);if(m=="serial")return serSend(by);if(m=="usb")return usbSend(by);rawbtSend(by)}
 async function prt(){const el=$("#rc .rc"),m=S.prn.m;if(m=="browser"||!el){print();return}
 const by=escBytes(el,+S.prn.cols||48,S.prn.cut!==false);
-try{if(m=="ble")await bleSend(by);else rawbtSend(by)}catch(e){bleD=null;bleC=null;if(e&&e.name=="NotFoundError")return;alert("Could not print: "+(e.message||e)+"\nCheck the printer is on and in range, then tap Print again. You can change the method in Admin > Printer.")}}
+try{await txSend(by)}catch(e){txReset();if(e&&e.name=="NotFoundError")return;alert("Could not print: "+(e.message||e)+"\nCheck the printer is on and in range, then tap Print again. You can change the method in Admin > Printer.")}}
 function testPrint(){const n=+S.prn.cols||48,r="1234567890".repeat(8).slice(0,n),h=document.createElement("div");h.innerHTML=`<div class="rc"><div style="text-align:center"><b>${esc(S.set.name)}</b><br>Printer test</div><hr><div class="r"><span>Left text</span><span>Right text</span></div><div>${r}</div><hr><div style="text-align:center">If the number line above wraps,<br>lower Characters per line.</div></div>`;
 const by=escBytes(h.firstChild,n,S.prn.cut!==false);if(S.prn.m=="browser"){$("#rc").innerHTML=h.innerHTML;print();return}
-(S.prn.m=="ble"?bleSend(by):Promise.resolve(rawbtSend(by))).catch(e=>{bleD=null;bleC=null;if(!e||e.name!="NotFoundError")alert("Could not print: "+(e.message||e))})}
+txSend(by).catch(e=>{txReset();if(!e||e.name!="NotFoundError")alert("Could not print: "+(e.message||e))})}
 /* ---- Cash drawer (ESC/POS pulse via the printer's RJ11 port) ---- */
 const KICK=new Uint8Array([0x1b,0x40,0x1b,0x70,0,0x19,0xfa,0x1b,0x70,1,0x19,0xfa]);
 async function kickDrawer(){const m=S.prn.m;if(m=="browser")return;
-try{if(m=="ble")await bleSend(KICK);else rawbtSend(KICK)}catch(e){bleD=null;bleC=null;if(e&&e.name=="NotFoundError")return;alert("Order saved, but the cash drawer did not open: "+(e.message||e)+"\nCheck the printer is on and connected.")}}
+try{await txSend(KICK)}catch(e){txReset();if(e&&e.name=="NotFoundError")return;alert("Order saved, but the cash drawer did not open: "+(e.message||e)+"\nCheck the printer is on and connected.")}}
 function showRc(r){$("#rc").innerHTML=rcHTML(r);modal(`<div style="background:#fff;border-radius:8px;padding:4px">${rcHTML(r)}</div><button class="btn" onclick="prt()">Print receipt</button><button class="btn alt" onclick="close()">New order</button>`)}
 // Reports
 const live=d=>S.orders.filter(r=>r.d==d&&!r.v);
@@ -341,7 +364,7 @@ else if(at=="set"){B.innerHTML=`<div class="cd"><h3>Cafe info</h3><div class="g2
 <div class="cd"><h3>Pricing and discounts</h3><div class="g2">${fld("16oz add-on","Applies to new items only",`<div class="ig"><b>₱</b><input type="number" data-s="s16" value="${s.s16}"></div>`)}${fld("Extra shot","",`<div class="ig"><b>₱</b><input type="number" data-s="shot" value="${s.shot}"></div>`)}${fld("PWD / Senior discount","",`<div class="ig"><input type="number" data-s="pwd" value="${s.pwd}"><b>%</b></div>`)}</div></div>
 <div class="cd"><h3>Receipt</h3><div class="tg"><div><b>Show VAT</b><small>Shows the 12% VAT already included in prices</small></div>${sw('data-s="vat"',s.vat)}</div></div>
 <div class="cd dz"><h3>Danger zone</h3><p class="mu">Erases every saved order. Export your sales from Reports first.</p><button class="btn sm alt" data-a="rs">Delete all sales data</button></div>`}
-else{B.innerHTML=`<div class="cd"><h3>Printer</h3><p class="mu" id="prs">Settings here apply to this device only. Set them on each tablet, phone and laptop.</p><div class="g2">${fld("Print method","",`<select data-p="m"><option value="browser" ${p.m=="browser"?"selected":""}>Browser print (Windows driver)</option><option value="ble" ${p.m=="ble"?"selected":""}>Bluetooth direct (BLE, Chrome/Edge)</option><option value="rawbt" ${p.m=="rawbt"?"selected":""}>RawBT app (Android)</option></select>`)}${fld("Characters per line","",`<input type="number" data-p="cols" min="24" max="64" value="${p.cols}">`)}</div><div class="tg" style="margin-top:12px"><div><b>Cut paper after receipt</b></div>${sw('data-p="cut"',p.cut!==false)}</div><div class="tg" style="margin-top:12px"><div><b>Open cash drawer on cash payment</b><small>Bluetooth and RawBT only. For Browser print, turn on "Open drawer" in the Windows printer driver settings.</small></div>${sw('data-p="dr"',p.dr!==false)}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" data-a="prc">Connect Bluetooth printer</button><button class="btn sm alt" data-a="prtest">Test print</button><button class="btn sm alt" data-a="prdr">Open drawer</button></div></div>`}}
+else{B.innerHTML=`<div class="cd"><h3>Printer</h3><p class="mu" id="prs">Settings here apply to this device only. Set them on each tablet, phone and laptop.</p><div class="g2">${fld("Print method","",`<select data-p="m"><option value="browser" ${p.m=="browser"?"selected":""}>Browser print (Windows driver)</option><option value="serial" ${p.m=="serial"?"selected":""}>USB / COM port (Chrome/Edge on computer)</option><option value="usb" ${p.m=="usb"?"selected":""}>USB direct (advanced)</option><option value="ble" ${p.m=="ble"?"selected":""}>Bluetooth direct (BLE, Chrome/Edge)</option><option value="rawbt" ${p.m=="rawbt"?"selected":""}>RawBT app (Android)</option></select>`)}${fld("Characters per line","",`<input type="number" data-p="cols" min="24" max="64" value="${p.cols}">`)}${fld("COM port speed (baud)","Only for USB / COM port. Try 9600, then 115200 if it prints garbage or nothing.",`<select data-p="baud">${[9600,19200,38400,57600,115200].map(b=>`<option ${(+p.baud||9600)==b?"selected":""}>${b}</option>`).join("")}</select>`)}</div><div class="tg" style="margin-top:12px"><div><b>Cut paper after receipt</b></div>${sw('data-p="cut"',p.cut!==false)}</div><div class="tg" style="margin-top:12px"><div><b>Open cash drawer on cash payment</b><small>Works with USB / COM port, USB direct, Bluetooth and RawBT. For Browser print, turn on "Open drawer" in the Windows printer driver settings instead.</small></div>${sw('data-p="dr"',p.dr!==false)}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" data-a="prc">Connect printer</button><button class="btn sm alt" data-a="prtest">Test print</button><button class="btn sm alt" data-a="prdr">Open drawer</button></div></div>`}}
 adm=function(){A.innerHTML=`<div class="at">${AT.map(([k,l])=>`<button data-at="${k}" class="${k==at?"on":""}">${l}</button>`).join("")}</div><div id="ab"></div>`;body()};
 act=function(){const B=$("#act");if(!B)return;const L=S.orders.filter(r=>r.d==sdt),names=[...new Set([...S.staff.map(s=>s.n),...L.map(r=>r.by).filter(Boolean)])],rows=L.filter(r=>!sst||r.by==sst),ok=rows.filter(r=>!r.v);
 B.innerHTML=`<div class="hd"><h3>Who took each order</h3><div class="flt"><input type="date" id="sd" value="${sdt}"><select id="sf"><option value="">All staff</option>${names.map(n=>`<option ${n==sst?"selected":""}>${esc(n)}</option>`).join("")}</select></div></div>
@@ -363,7 +386,7 @@ if(d.m){const m=S.menu.find(x=>x.id==d.m);if(!m)return;m[d.f]=d.f=="p"?+t.value:
 A.onclick=e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
 if(d.at){at=d.at;adm();return}
 if(d.eye){const i=t.previousElementSibling;i.type=i.type=="password"?"text":"password";return}
-if(d.a=="prc"){bleConn(true).then(()=>{$("#prs").textContent="Connected to "+(bleD.name||"printer")+". Tap Test print to check."}).catch(x=>{if(!x||x.name!="NotFoundError")$("#prs").textContent="Could not connect: "+(x.message||x)});return}
+if(d.a=="prc"){const pm=S.prn.m;if(pm=="browser"||pm=="rawbt"){$("#prs").textContent="Pick USB / COM port, USB direct or Bluetooth as the print method first, then tap Connect printer.";return}(pm=="serial"?serConn(true):pm=="usb"?usbConn(true):bleConn(true)).then(()=>{$("#prs").textContent="Connected"+(pm=="ble"&&bleD?" to "+(bleD.name||"printer"):"")+". Tap Test print to check."}).catch(x=>{if(!x||x.name!="NotFoundError")$("#prs").textContent="Could not connect: "+(x.message||x)});return}
 if(d.a=="prtest"){testPrint();return}
 if(d.a=="prdr"){kickDrawer();return}
 if(d.a=="addm"){addm();return}

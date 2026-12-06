@@ -181,6 +181,30 @@ app.post('/api/ing/update', async (req, res) => {
     res.sendStatus(r.matchedCount ? 204 : 404);
   } catch (e) { console.error(e); res.status(500).json({ error: 'db error' }); }
 });
+// Import (from xlsx, parsed in the browser): { items:[{ n, u, pk, pr, qty? }] }  -> adds new, updates existing by name
+app.post('/api/ing/import', async (req, res) => {
+  try {
+    const items = Array.isArray((req.body || {}).items) ? req.body.items.slice(0, 500) : [];
+    const d = await col.findOne({ key: 'cost' });
+    if (!d || !d.data || !Array.isArray(d.data.ing)) return res.status(409).json({ error: 'no cost data' });
+    const ing = d.data.ing, nm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    let added = 0, updated = 0; const on = {};
+    for (const it of items) {
+      const v = ingOk(it); if (!v) continue;
+      let x = ing.find(y => nm(y.n) === nm(v.n));
+      if (x) { x.u = v.u; x.pk = v.pk; if (v.pr > 0) x.pr = v.pr; updated++; }
+      else { x = { id: 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) + added, ...v }; ing.push(x); added++; }
+      if (it.qty !== null && it.qty !== undefined && it.qty !== '' && +it.qty >= 0) on[x.id] = +it.qty;
+    }
+    await col.updateOne({ key: 'cost' }, { $set: { 'data.ing': ing, updatedAt: new Date() } });
+    const ids = Object.keys(on);
+    if (ids.length) {
+      const set = {}; ids.forEach(k => set['data.on.' + k] = on[k]);
+      await col.updateOne({ key: 'inv' }, { $set: set, $push: { 'data.log': { $each: [{ t: Date.now(), type: 'adjust', i: '', delta: 0, reason: 'import: set on-hand for ' + ids.length + ' items', by: '' }], $slice: -500 } } }, { upsert: true });
+    }
+    res.json({ added, updated });
+  } catch (e) { console.error(e); res.status(500).json({ error: 'db error' }); }
+});
 // Delete all ingredients and their stock levels, reorder levels, expiry dates and last prices (usage history is kept)
 app.post('/api/ing/delete-all', async (req, res) => {
   try {

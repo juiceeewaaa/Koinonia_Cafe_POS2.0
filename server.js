@@ -181,6 +181,17 @@ app.post('/api/ing/update', async (req, res) => {
     res.sendStatus(r.matchedCount ? 204 : 404);
   } catch (e) { console.error(e); res.status(500).json({ error: 'db error' }); }
 });
+// Delete all ingredients and their stock levels, reorder levels, expiry dates and last prices (usage history is kept)
+app.post('/api/ing/delete-all', async (req, res) => {
+  try {
+    await col.updateOne({ key: 'cost' }, { $set: { 'data.ing': [], updatedAt: new Date() } });
+    await col.updateOne({ key: 'inv' }, {
+      $unset: { 'data.on': '', 'data.meta': '', 'data.exp': '', 'data.prices': '' },
+      $push: { 'data.log': { $each: [{ t: Date.now(), type: 'adjust', i: '', delta: 0, reason: 'all ingredients deleted', by: String((req.body || {}).by || '') }], $slice: -500 } }
+    });
+    res.sendStatus(204);
+  } catch (e) { console.error(e); res.status(500).json({ error: 'db error' }); }
+});
 // Delete: { i }  (also clears its stock level, reorder levels, expiry and last price)
 app.post('/api/ing/delete', async (req, res) => {
   try {

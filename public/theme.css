@@ -81,3 +81,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gd);outline-offs
 .it.so .sz button{background:rgba(255,255,255,.05) !important;border-color:#3a3a42 !important}
 .sob{display:inline-block !important;align-self:flex-start;background:rgba(255,193,94,.15) !important;color:var(--gd) !important;border-radius:999px !important;padding:2px 9px !important;font-size:11px !important;font-weight:700;letter-spacing:.3px;text-transform:uppercase;margin-top:-4px}
 @media(max-width:700px){#grid{grid-template-columns:repeat(2,1fr) !important;gap:8px !important;padding:8px !important}.it{padding:10px !important}}
+
+/* Low-stock / sold-out drinks: plain light card, name only, still tappable */
+.it.so{background:#f5efe6 !important;border:1px solid #e6d9c3 !important;box-shadow:none !important}
+.it.so b{color:#3a0a0a !important}
+.it.so .sz button{background:#fff !important;border:1px solid #d9c9b0 !important;color:#3a0a0a !important}
+.it.so .sz button:active{background:var(--gd) !important;color:#1a1204 !important}

@@ -190,14 +190,15 @@ const P=n=>"₱"+(+n||0).toLocaleString("en-PH",{minimumFractionDigits:2,maximum
 $("#lg").src=LOGO;
 const IC={z:["16oz"],t:"Iced"},HC={z:["8oz"],t:"Hot",nx:1},SD={z:["16oz"],t:"Iced",nx:1};
 const M=(c,p,o,a)=>a.map(([id,n])=>({id:"m"+id,n,c,p,...o}));
-const MENU=()=>[...M("Iced Coffee",99,IC,[[1,"Americano"],[2,"Latte"],[3,"Café Con Leche"],[5,"Vanilla Latte"],[6,"Hazelnut Latte"],[9,"Vanilla Cinnamon Latte"],[10,"Mocha Latte"],[11,"White Mocha Latte"],[12,"Vanilla Sea-salt"],[13,"Sea-salt Latte"],[14,"Caramel Macchiato"],[15,"Coconut Latte"],[16,"Salted Caramel"],[17,"Dirty Matcha"]]),
+const MENU=()=>[...M("Classic Drinks",99,IC,[[1,"Americano"],[2,"Oat Latte"],[3,"Spanish Latte"],[5,"Vanilla Latte"],[6,"Hazelnut Latte"],[15,"Creamy Coconut Latte"],[16,"Salted Caramel Latte"]]),
+...M("Signature Drinks",129,IC,[[17,"Dirty Matcha"]]),...M("Signature Drinks",119,IC,[[13,"Sea-salt Latte"],[45,"Salted Oreo"],[14,"Caramel Macchiato"],[9,"Vanilla Cinnamon Latte"],[12,"Vanilla Sea-salt"],[10,"Mocha Latte"]]),
 ...M("Hot Coffee",89,HC,[[18,"Café Con Leche"],[20,"Vanilla"],[21,"Hazelnut"],[23,"Caramel"]]),
-...M("Matcha Series",99,IC,[[24,"Matcha Latte"],[25,"Matcha Strawberry"],[26,"Matcha Mango"],[27,"Matcha Blueberry"],[28,"Matcha Sea-salt"],[29,"Matcha Ube"],[30,"Matcha Chocolate"]]),
-...M("Non-Coffee Series",99,IC,[[40,"Sea-salt Chocolate"],[31,"Ube Milk"],[32,"Chocolate Milk"],[33,"Strawberry Milk"],[34,"Mango Milk"],[35,"Strawberry Choco"],[36,"Mango Choco"],[37,"Oreo Milk"]]),
-...M("Soda Series",69,SD,[[38,"Greeny Apple"],[39,"Mango Twist"],[41,"Strawberry Lime"],[42,"Berry Blue"],[43,"Lychee"],[44,"Passion Fruit"]])];
+...M("Matcha Series",129,IC,[[46,"Matcha Oat"],[24,"Matcha Latte"],[28,"Matcha Sea-salt"],[25,"Matcha Strawberry"],[27,"Matcha Blueberry"],[26,"Matcha Mango"]]),
+...M("Special Drinks",110,IC,[[40,"Sea-salt Chocolate"],[31,"Ube Milk"],[32,"Chocolate Milk"],[33,"Strawberry Milk"],[35,"Strawberry Choco"],[34,"Mango Milk"],[36,"Mango Choco"]]),
+...M("Soda Drinks",89,SD,[[38,"Green Apple"],[39,"Mango Twist"],[41,"Strawberry Lime"],[42,"Berry Blue"]])];
 const DEFMENU=MENU();
 let pos=null;try{pos=JSON.parse(localStorage.getItem(PK))}catch(e){}
-const base=pos&&pos.menu&&pos.mv==3?pos.menu:DEFMENU,s16=pos&&pos.set?+pos.set.s16||20:20,posVat=!!(pos&&pos.set&&pos.set.vat);
+const base=pos&&pos.menu&&pos.mv==4?pos.menu:DEFMENU,s16=pos&&pos.set?+pos.set.s16||20:20,posVat=!!(pos&&pos.set&&pos.set.vat);
 const ING=[["Espresso beans","g",1200,1000],["Fresh milk","ml",95,1000],["Ice","g",40,5000],["Cup 12oz","pc",225,50],["Cup 16oz","pc",275,50],["Lid","pc",120,100],["Straw","pc",50,100],["Vanilla syrup","ml",450,750],["Caramel syrup","ml",450,750],["Hazelnut syrup","ml",450,750],["Chocolate sauce","g",700,2000],["Matcha powder","g",1100,500],["Ube syrup","ml",500,750],["Strawberry puree","g",380,1000],["Mango puree","g",350,1000],["Oreo crumbs","g",180,500],["Cup 8oz","pc",200,50]].map((x,k)=>({id:"i"+k,n:x[0],u:x[1],pr:x[2],pk:x[3]}));
 let C;try{C=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!C||!C.ing)C={ing:ING,rec:{},extra:[],set:{waste:5,labor:6,other:3,target:35,cpd:80,vat:posVat}};

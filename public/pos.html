@@ -226,11 +226,10 @@ const cats=()=>[...new Set(S.menu.map(m=>m.c))];
 const ms=()=>S.menu.filter(m=>m.c==cat),tf=()=>{const t=[...new Set(ms().map(m=>m.t||""))];return t.length==1?t[0]:""},szs=m=>m.z||["12oz","16oz"],pz=(m,z,x)=>m.p+(m.z?0:(z=="16oz"?+S.set.s16:0))+(x&&!m.nx?+S.set.shot:0);
 function tabs(){if(!cats().includes(cat))cat=cats()[0];$("#tabs").innerHTML=cats().map(c=>`<button class="tab ${c==cat?"on":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
 $("#opts").innerHTML=(tf()?`<span class="chip on">${tf()} only</span>`:["Iced","Hot"].map(t=>`<button class="chip ${o.t==t?"on":""}" data-o="${t}">${t}</button>`).join(""))+(ms().every(m=>m.nx)?"":`<button class="chip ${o.x?"on":""}" data-o="x">${o.x?"✓ ":"+ "}Extra shot (+${P(S.set.shot)})</button>`)+`<span style="color:var(--mu);font-size:13px">${ms().every(m=>m.z)?"Tap a size to add it to the order":"Tap 12oz or 16oz on a drink to add it"}</span>`;
-$("#grid").innerHTML=ms().map(m=>`<div class="it${window.flag&&flag(m)?" so":""}"><b>${esc(m.n)}</b>${window.flag&&flag(m)?`<small class="sob" title="${esc(flag(m))}">${esc(flag(m))}</small>`:""}<div class="sz">${szs(m).map(z=>`<button data-id="${m.id}" data-s="${z}">${z}<br>${P(pz(m,z,o.x))}</button>`).join("")}</div></div>`).join("")}
+$("#grid").innerHTML=ms().map(m=>`<div class="it${window.flag&&flag(m)?" so":""}"><b>${esc(m.n)}</b><div class="sz">${szs(m).map(z=>`<button data-id="${m.id}" data-s="${z}">${z}<br>${P(pz(m,z,o.x))}</button>`).join("")}</div></div>`).join("")}
 $("#tabs").onclick=e=>{const c=e.target.dataset.c;if(c){cat=c;tabs()}};
 $("#opts").onclick=e=>{const k=e.target.dataset.o;if(!k)return;if(k=="Hot"||k=="Iced")o.t=k;if(k=="x")o.x=!o.x;tabs()};
 $("#grid").onclick=e=>{const b=e.target.closest("button[data-s]");if(!b)return;const sz=b.dataset.s,m=S.menu.find(x=>x.id==b.dataset.id),t=m.t||o.t,xs=o.x&&!m.nx;
-if(window.warn){const w=warn(m,sz);if(w&&!confirm(w+"\n\nAdd it anyway?"))return}
 const p=pz(m,sz,o.x),key=[m.id,t,sz,xs].join("|"),l=cart.find(x=>x.key==key&&!x.nt);
 l?l.q++:cart.push({key,id:m.id,z:sz,x:xs,c:m.c,n:m.n,d:`${t}, ${sz}${xs?", +shot":""}`,p,q:1});draw();b.classList.add("fl");setTimeout(()=>b.classList.remove("fl"),300)};
 const calc=()=>{const sub=cart.reduce((a,l)=>a+l.p*l.q,0),d=Math.min(sub,(dc?Math.round(sub*S.set.pwd)/100:0)+(window.RD&&cart.length?Math.min.apply(null,cart.map(l=>l.p)):0)),total=sub-d;return{sub,d,total,vat:S.set.vat?Math.round(total/1.12*0.12*100)/100:0}};

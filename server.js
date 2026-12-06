@@ -2,6 +2,7 @@ require('dotenv').config();
 const path = require('path');
 const express = require('express');
 const { MongoClient } = require('mongodb');
+const { migrateCost, MIG } = require('./migrate');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -17,6 +18,11 @@ async function initDb() {
   col = db.collection('state');
   await col.createIndex({ key: 1 }, { unique: true });
   console.log('Mongo connected to', process.env.DB_NAME);
+  const c0 = await col.findOne({ key: 'cost' });   // one-time ingredient price/pack-size update
+  if (c0 && c0.data && c0.data.ing && c0.data.mig !== MIG) {
+    await col.updateOne({ key: 'cost' }, { $set: { data: migrateCost(c0.data), updatedAt: new Date() } });
+    console.log('Applied ingredient update', MIG);
+  }
   queueApply();
 }
 
@@ -138,6 +144,57 @@ app.post('/api/inv/soldout', async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: 'db error' }); }
 });
 
+
+/* ================= INGREDIENT CRUD (Stock tab) =================
+   Ingredients live in the 'cost' doc as data.ing = [{id,n,u,pr(pack price),pk(pack size)}] */
+const ingOk = b => {
+  const n = String(b.n || '').trim().slice(0, 60), u = String(b.u || '');
+  return n && ['g', 'ml', 'pc'].includes(u) && +b.pk > 0 && +b.pr >= 0 ? { n, u, pk: +b.pk, pr: +b.pr } : null;
+};
+// Create: { n, u:'g'|'ml'|'pc', pk, pr, qty(optional starting stock), by }
+app.post('/api/ing', async (req, res) => {
+  try {
+    const v = ingOk(req.body || {});
+    if (!v) return res.status(400).json({ error: 'bad input' });
+    const d = await col.findOne({ key: 'cost' });
+    const list = (d && d.data && d.data.ing) || [];
+    if (list.some(x => String(x.n).trim().toLowerCase() === v.n.toLowerCase())) return res.status(409).json({ error: 'exists' });
+    const id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    await col.updateOne({ key: 'cost' }, { $push: { 'data.ing': { id, ...v } }, $set: { updatedAt: new Date() } });
+    const qty = +req.body.qty;
+    if (qty > 0) await col.updateOne({ key: 'inv' }, {
+      $inc: { ['data.on.' + id]: qty },
+      $push: { 'data.log': { $each: [{ t: Date.now(), type: 'adjust', i: id, delta: qty, reason: 'new ingredient', by: String(req.body.by || '') }], $slice: -500 } }
+    }, { upsert: true });
+    res.status(201).json({ id });
+  } catch (e) { console.error(e); res.status(500).json({ error: 'db error' }); }
+});
+// Update: { i, n, u, pk, pr }
+app.post('/api/ing/update', async (req, res) => {
+  try {
+    const i = (req.body || {}).i, v = ingOk(req.body || {});
+    if (!i || !/^[\w-]+$/.test(i) || !v) return res.status(400).json({ error: 'bad input' });
+    const d = await col.findOne({ key: 'cost' });
+    const list = (d && d.data && d.data.ing) || [];
+    if (list.some(x => x.id !== i && String(x.n).trim().toLowerCase() === v.n.toLowerCase())) return res.status(409).json({ error: 'exists' });
+    const r = await col.updateOne({ key: 'cost', 'data.ing.id': i }, { $set: { 'data.ing.$.n': v.n, 'data.ing.$.u': v.u, 'data.ing.$.pk': v.pk, 'data.ing.$.pr': v.pr, updatedAt: new Date() } });
+    res.sendStatus(r.matchedCount ? 204 : 404);
+  } catch (e) { console.error(e); res.status(500).json({ error: 'db error' }); }
+});
+// Delete: { i }  (also clears its stock level, reorder levels, expiry and last price)
+app.post('/api/ing/delete', async (req, res) => {
+  try {
+    const i = (req.body || {}).i;
+    if (!i || !/^[\w-]+$/.test(i)) return res.status(400).json({ error: 'bad input' });
+    const r = await col.updateOne({ key: 'cost' }, { $pull: { 'data.ing': { id: i } }, $set: { updatedAt: new Date() } });
+    await col.updateOne({ key: 'inv' }, {
+      $unset: { ['data.on.' + i]: '', ['data.meta.' + i]: '', ['data.exp.' + i]: '', ['data.prices.' + i]: '' },
+      $push: { 'data.log': { $each: [{ t: Date.now(), type: 'adjust', i, delta: 0, reason: 'ingredient deleted', by: String((req.body || {}).by || '') }], $slice: -500 } }
+    });
+    res.sendStatus(r.matchedCount ? 204 : 404);
+  } catch (e) { console.error(e); res.status(500).json({ error: 'db error' }); }
+});
+
 app.get('/api/:key', keyGuard, async (req, res) => {
   try {
     const doc = await col.findOne({ key: req.params.key });
@@ -151,9 +208,11 @@ app.get('/api/:key', keyGuard, async (req, res) => {
 app.put('/api/:key', keyGuard, async (req, res) => {
   try {
     if (req.body === undefined) return res.status(400).json({ error: 'no body' });
+    let body = req.body;
+    if (req.params.key === 'cost' && body && Array.isArray(body.ing) && body.mig !== MIG) body = migrateCost(body);   // stale browsers can't undo the update
     await col.updateOne(
       { key: req.params.key },
-      { $set: { key: req.params.key, data: req.body, updatedAt: new Date() } },
+      { $set: { key: req.params.key, data: body, updatedAt: new Date() } },
       { upsert: true }
     );
     res.sendStatus(204);

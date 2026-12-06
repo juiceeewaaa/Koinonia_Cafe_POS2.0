@@ -56,7 +56,7 @@
   function findMapping(nameAndSize, posState) {
     const name = (nameAndSize || '').trim();
     if (!name) return null;
-    const menu = (posState && posState.menu && posState.mv == 3) ? posState.menu : [];
+    const menu = (posState && posState.menu && posState.mv == 4) ? posState.menu : [];
     for (const m of menu) {
       const sizes = m.z || ['12oz', '16oz'];
       for (const z of sizes) {

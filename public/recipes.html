@@ -1,70 +1,227 @@
 <!DOCTYPE html>
-<html lang="en"><head>
-<script>if(window.top===window.self){/* opened directly: fine, works standalone too */}</script>
+<html lang="en" data-theme="dark">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Drink recipes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Drink Recipe Guide</title>
 <style>
-:root{--bg:#09090b;--sf:#151518;--tx:#f5efe6;--bd:#2b2b31;--mu:#a09a92;--mr:#e03131;--gd:#ffc15e;color-scheme:dark}
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#f6f1ea; --card:#fffdf9; --ink:#2b1d14; --muted:#7a6a5d; --line:#e4d8c9;
+  --coffee:#6b3f23; --non:#b0457a; --soda:#1f8a8a; --accent:var(--coffee); --chip:#efe5d8;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#1c1511; --card:#271d17; --ink:#f3e9dc; --muted:#a8978a; --line:#3d2f26;
+    --coffee:#d49a6a; --non:#e48ab8; --soda:#5cc7c7; --chip:#352820; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1c1511; --card:#271d17; --ink:#f3e9dc; --muted:#a8978a; --line:#3d2f26;
+  --coffee:#d49a6a; --non:#e48ab8; --soda:#5cc7c7; --chip:#352820; color-scheme:dark;
+}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%}
-body{padding:12px;font:15px/1.4 "Trebuchet MS",system-ui,sans-serif;background:var(--bg);color:var(--tx)}
-input,button{font:inherit;color:var(--tx)}
-input{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--bd);background:#0f0f12;margin-bottom:10px}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.t{border:1px solid rgba(255,193,94,.45);background:#1d1d22;border-radius:20px;padding:7px 14px;font-size:14px;font-weight:600;cursor:pointer}
-.t.on{background:var(--gd);color:#1a1204;border-color:var(--gd)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;align-items:start}
-.card{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:12px}
-.card.hl{border-color:var(--gd);box-shadow:0 0 0 2px rgba(255,193,94,.35)}
-.card h3{margin:0 0 2px;font-size:16px}
-.cat{color:var(--mu);font-size:12px;margin-bottom:8px}
-.sz{margin-top:8px}
-.sz b{display:inline-block;background:rgba(224,49,49,.16);border:1px solid var(--mr);border-radius:8px;padding:2px 9px;font-size:13px;margin-bottom:4px}
-.sz ul{list-style:none;margin:0;padding:0}
-.sz li{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px dashed var(--bd);font-size:14px}
-.sz li span:last-child{font-weight:800;white-space:nowrap}
-.none{color:var(--mu);font-size:13px;margin:4px 0 0}
-</style></head><body>
-<input id="q" placeholder="Search drink…" autocomplete="off">
-<div class="tabs" id="tabs"></div>
-<div class="grid" id="g"></div>
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Georgia,"Times New Roman",serif}
+header{padding:28px 18px 8px;max-width:1000px;margin:0 auto}
+h1{margin:0;font-size:2rem;letter-spacing:-.01em}
+header p{margin:6px 0 0;color:var(--muted);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:.95rem}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:12px 18px;border-bottom:1px solid var(--line)}
+.bar-in{max-width:1000px;margin:0 auto;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{border:2px solid var(--line);background:var(--card);color:var(--ink);padding:9px 16px;border-radius:999px;font:600 .95rem system-ui,sans-serif;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tab[aria-selected="true"]{color:#1c1511}}
+.tab[aria-selected="true"]{color:#1c1511}:root[data-theme="light"] .tab[aria-selected="true"]{color:#fff}
+.tab:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input{flex:1;min-width:160px;padding:10px 14px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:1rem system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:8px 18px 48px}
+h2{font-size:1.15rem;margin:28px 0 12px;padding-bottom:6px;border-bottom:3px solid var(--accent);display:inline-block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:10px;padding:14px 16px}
+.card h3{margin:0 0 4px;font-size:1.1rem}
+.sub{font:.8rem system-ui,sans-serif;color:var(--muted);margin-bottom:8px}
+ul{list-style:none;margin:0;padding:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:.95rem}
+li{display:flex;gap:10px;padding:6px 0;border-top:1px dashed var(--line);align-items:baseline}
+li:first-child{border-top:0}
+.amt{flex:0 0 78px;font-weight:700;color:var(--accent)}
+.amt.none{color:var(--muted);font-weight:500}
+.empty{color:var(--muted);font:italic .95rem system-ui,sans-serif;padding:6px 0}
+.none-found{padding:40px 0;color:var(--muted);font-family:system-ui,sans-serif}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.step{display:flex;align-items:center;gap:6px;font:600 .9rem system-ui,sans-serif;white-space:nowrap}
+.step button{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);background:var(--chip);color:var(--ink);font:700 1rem/1 system-ui,sans-serif;cursor:pointer}
+.step button:hover,.reset:hover,.clear:hover{border-color:var(--accent)}
+.step b{min-width:24px;text-align:center}
+li.tick{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+li.tick::before{content:"";flex:0 0 18px;height:18px;border:2px solid var(--muted);border-radius:5px;align-self:center}
+li.tick.on::before{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 3px var(--card)}
+li.on span{text-decoration:line-through;opacity:.5}
+.prog{height:6px;background:var(--chip);border-radius:3px;margin:10px 0 6px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent);transition:width .25s}
+.foot{display:flex;justify-content:space-between;align-items:center;font:.82rem system-ui,sans-serif;color:var(--muted)}
+.reset,.clear{border:2px solid var(--line);background:none;color:var(--ink);border-radius:8px;padding:4px 10px;font:600 .8rem system-ui,sans-serif;cursor:pointer}
+.clear{padding:9px 14px;font-size:.9rem}
+.card.done{border-color:var(--accent)}
+.card.done .ok{color:var(--accent);font-weight:700}
+footer{max-width:1000px;margin:0 auto;padding:0 18px 24px;color:var(--muted);font:.85rem system-ui,sans-serif}
+</style>
+</head>
+<body>
+<header>
+  <h1>Drink Recipe Guide</h1>
+  <p>Pick a series, then find the drink. Amounts are for one serving, listed in the order given.</p>
+</header>
+<div class="bar"><div class="bar-in">
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <input id="q" type="search" placeholder="Search a drink or ingredient…" aria-label="Search drinks or ingredients">
+  <button class="clear" id="clr" type="button">Reset all</button>
+</div></div>
+<main id="out"></main>
+<footer>How to use: tap an ingredient to tick it off while you make the drink. Use − and + to make more than one. “cc” = milliliters, “g” = grams, “tsp” = teaspoon, “tbsp” = tablespoon. “Add” means no amount is given.</footer>
+
 <script>
-var MENU=[],ING={},REC={},cat="All",q="",focus=(decodeURIComponent(location.hash.slice(1))||"").toLowerCase();
-function esc(s){return String(s==null?"":s).replace(/[<>&"]/g,function(c){return{"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]})}
-function num(n){return Math.round(n*100)/100}
-function get(u){return fetch(u).then(function(r){return r.json()})}
-function load(){
-  return Promise.all([get("/api/cost"),get("/api/pos")]).then(function(a){
-    var C=a[0]||{},P=a[1]||{};
-    ING={};(C.ing||[]).forEach(function(x){ING[x.id]=x});
-    REC=C.rec||{};MENU=P.menu||[];draw();
-  }).catch(function(){document.getElementById("g").innerHTML="<p>Could not load recipes. Check the connection.</p>"});
+// Each ingredient is "amount|name". Empty amount = just add it.
+var MENU = [
+ {id:"coffee", label:"Coffee", color:"--coffee", groups:[
+  {name:"Classic drinks", drinks:[
+   ["Americano","","Ice|1/2 Cup|Coffee|1/4 Cup|Water"],
+   ["Oat Latte","","Ice|1/2 Cup|Oatside|1/2 Cup|Coffee"],
+   ["Café Con Leche (Spanish Latte)","","60cc|Sweetened Milk|Ice|1/2 Cup|Coffee"],
+   ["Vanilla Latte","","10cc|Vanilla Syrup|1/2 Cup|Coffee|Ice|40cc|Sweetened Milk"],
+   ["Hazelnut Latte","","10cc|Hazelnut Syrup|1/2 Cup|Coffee|Ice|40cc|Sweetened Milk"],
+   ["Coconut Latte","Top Series","10cc|Creamy Coconut Syrup|1/2 Cup|Coffee|Ice|40cc|Sweetened Milk"],
+   ["Salted Caramel","","10cc|Salted Caramel Syrup|1/2 Cup|Coffee|Ice|40cc|Sweetened Milk"]
+  ]},
+  {name:"Special drinks", drinks:[
+   ["Sea-salt Latte","","20cc|Sweetened Milk|Ice|1/2 Cup|Coffee|40cc|Sweetened Milk|10cc|Whip Cream|1/4 tsp|Salt"],
+   ["Caramel Macchiato","","10cc|Caramel Syrup|1/2 Cup|Coffee|Ice|40cc|Sweetened Milk|10cc|Whip Cream"],
+   ["Mocha Latte","","40 g|Chocolate Syrup|1/2 Cup|Coffee|40cc|Sweetened Milk"]
+  ]},
+  {name:"Signature drinks", drinks:[
+   ["Vanilla Cinnamon Latte","","10cc|Vanilla Syrup|1/2 Cup|Coffee|Ice|40cc|Sweetened Milk|10cc|Whip Cream|1/4 tsp|Cinnamon Powder"],
+   ["Vanilla Sea-salt","","10cc|Vanilla Syrup|1/2 Cup|Coffee|Ice|40cc|Sweetened Milk|10cc|Whip Cream|1/4 tsp|Salt"],
+   ["Dirty Matcha","","40cc|Sweetened Milk|Ice|1/2 Cup|Coffee|1/3 Cup|Matcha|10cc|Whip Cream"],
+   ["Salted Oreo","","20cc|Sweetened Milk|Oreo|Ice|1/2 Cup|Coffee|40cc|Sweetened Milk|10cc|Whip Cream|Oreo Toppings"]
+  ]}
+ ]},
+ {id:"non", label:"Non-coffee", color:"--non", groups:[
+  {name:"Non-coffee series", drinks:[
+   ["Sea-salt Chocolate","","40 g|Chocolate Syrup|1/2 Cup|Water|Ice|40cc|Sweetened Milk|10cc|Whip Cream|1/4 tsp|Salt"],
+   ["Ube Milk","","Ice|1/3 Cup|Ube|1/2 Cup|Oatside"],
+   ["Chocolate Milk","","40 g|Chocolate Syrup|1/2 Cup|Oatside"],
+   ["Strawberry Milk","","40 g|Strawberry Jam|Ice|1/2 Cup|Oatside"],
+   ["Mango Milk","","40 g|Mango Jam|Ice|1/2 Cup|Oatside"],
+   ["Strawberry Choco","","40 g|Strawberry Jam|Ice|1/2 Cup|Oatside|40 g|Chocolate Syrup|10cc|Whip Cream"],
+   ["Mango Choco","","40 g|Mango Jam|Ice|1/2 Cup|Oatside|40 g|Chocolate Syrup|10cc|Whip Cream"]
+  ]}
+ ]},
+ {id:"soda", label:"Soda", color:"--soda", groups:[
+  {name:"Soda series", drinks:[
+   ["Greeny Apple","","30cc|Green Apple Syrup|Ice|1 tbsp|Rainbow Jelly|Lemon|1/2 Cup|Sprite"],
+   ["Mango Twist","","40 g|Mango Jam|Ice|1 tbsp|Rainbow Jelly|Lemon|1/2 Cup|Sprite"],
+   ["Strawberry Lime","","40 g|Strawberry Jam|Ice|1 tbsp|Rainbow Jelly|Lemon|1/2 Cup|Sprite"],
+   ["Berry Blue","","40 g|Blueberry Jam|Ice|1 tbsp|Rainbow Jelly|Lemon|1/2 Cup|Sprite"],
+   ["Lychee","","EMPTY"],
+   ["Passion Fruit","","EMPTY"]
+  ]}
+ ]}
+];
+
+// Turn the flat string into [amount, name] pairs.
+// Amount tokens contain a digit; everything else is a name.
+function parse(s){
+  if(s==="EMPTY") return [];
+  var t=s.split("|"), out=[], i=0;
+  while(i<t.length){
+    if(/\d/.test(t[i]) && !/^Oreo/.test(t[i])){ out.push([t[i],t[i+1]]); i+=2; }
+    else { out.push(["",t[i]]); i+=1; }
+  }
+  return out;
 }
-function sizeBlock(m,z){
-  var r=REC[m.id+"|"+z];
-  var h='<div class="sz"><b>'+esc(z)+'</b>';
-  if(!r||!r.lines||!r.lines.length)return h+'<p class="none">No recipe saved yet.</p></div>';
-  return h+'<ul>'+r.lines.map(function(l){
-    var x=ING[l.i];
-    return '<li><span>'+esc(x?x.n:l.i)+'</span><span>'+num(+l.q||0)+' '+esc(x?x.u:"")+'</span></li>';
-  }).join("")+'</ul></div>';
+
+var cur="coffee", term="", S={};
+
+// Scale an amount like "1/2 Cup" or "40 g" by n servings.
+function scale(a,n){
+  var m=a.match(/^([\d\/.]+)\s*(.*)$/); if(!m) return a;
+  var v=m[1].indexOf("/")>-1 ? m[1].split("/")[0]/m[1].split("/")[1] : parseFloat(m[1]);
+  v*=n;
+  var w=Math.floor(v+1e-9), r=v-w, F=[[0,""],[.25,"1/4"],[1/3,"1/3"],[.5,"1/2"],[2/3,"2/3"],[.75,"3/4"],[1,"1"]], f=null;
+  for(var i=0;i<F.length;i++){ if(Math.abs(r-F[i][0])<.03){f=F[i];break;} }
+  var num;
+  if(f){ if(f[1]==="1"){w+=1;f=[0,""];} num=(w>0?w:"")+(f[1]?(w>0?" ":"")+f[1]:""); }
+  else num=String(Math.round(v*10)/10);
+  return num+(m[2]?" "+m[2]:"");
 }
-function draw(){
-  var cats=["All"];MENU.forEach(function(m){if(m.c&&cats.indexOf(m.c)<0)cats.push(m.c)});
-  document.getElementById("tabs").innerHTML=cats.map(function(c){
-    return '<button class="t'+(c===cat?" on":"")+'" data-c="'+esc(c)+'">'+esc(c)+'</button>'}).join("");
-  var s=q.toLowerCase();
-  var list=MENU.filter(function(m){return(cat==="All"||m.c===cat)&&(!s||String(m.n).toLowerCase().indexOf(s)>-1)});
-  document.getElementById("g").innerHTML=list.map(function(m){
-    var hl=focus&&String(m.n).toLowerCase()===focus;
-    return '<div class="card'+(hl?" hl":"")+'" id="'+(hl?"focus":"")+'"><h3>'+esc(m.n)+'</h3><div class="cat">'+esc(m.c||"")+'</div>'+
-      (m.z||["12oz","16oz"]).map(function(z){return sizeBlock(m,z)}).join("")+'</div>';
-  }).join("")||"<p>No drinks found.</p>";
-  var f=document.getElementById("focus");if(f&&focus){f.scrollIntoView({block:"center"});focus=""}
+var tabsEl=document.getElementById("tabs"), out=document.getElementById("out");
+
+function esc(x){return String(x).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+function renderTabs(){
+  tabsEl.innerHTML=MENU.map(function(s){
+    return '<button class="tab" role="tab" data-id="'+s.id+'" aria-selected="'+(s.id===cur)+'">'+s.label+'</button>';
+  }).join("");
 }
-document.getElementById("tabs").onclick=function(e){var c=e.target.dataset.c;if(c){cat=c;draw()}};
-document.getElementById("q").oninput=function(e){q=e.target.value;draw()};
-load();
-setInterval(function(){if(document.activeElement!==document.getElementById("q"))load()},30000);
-</script></body></html>
+
+function render(){
+  var s=MENU.filter(function(m){return m.id===cur})[0];
+  document.documentElement.style.setProperty("--accent","var("+s.color+")");
+  var html="", found=0;
+  s.groups.forEach(function(g){
+    var cards=g.drinks.filter(function(d){
+      if(!term) return true;
+      var hay=(d[0]+" "+parse(d[2]).map(function(p){return p[1]}).join(" ")).toLowerCase();
+      return hay.indexOf(term)>-1;
+    }).map(function(d){
+      found++;
+      var items=parse(d[2]);
+      var k=esc(d[0]), st=S[d[0]]||(S[d[0]]={n:1,done:{}});
+      var cnt=items.filter(function(p,i){return st.done[i]}).length, all=items.length&&cnt===items.length;
+      var body=items.length ? "<ul>"+items.map(function(p,i){
+        return '<li class="tick'+(st.done[i]?' on':'')+'" role="checkbox" tabindex="0" aria-checked="'+!!st.done[i]+'" data-act="tick" data-k="'+k+'" data-i="'+i+'"><span class="amt'+(p[0]?'':' none')+'">'+(p[0]?esc(scale(p[0],st.n)):'Add')+'</span><span>'+esc(p[1])+'</span></li>';
+      }).join("")+"</ul>"+'<div class="prog"><i style="width:'+(cnt/items.length*100)+'%"></i></div><div class="foot"><span class="'+(all?'ok':'')+'">'+(all?'✓ Ready to serve':cnt+' of '+items.length+' added')+'</span>'+(cnt?'<button class="reset" data-act="reset" data-k="'+k+'">Reset</button>':'')+'</div>' : '<div class="empty">Recipe not added yet.</div>';
+      var stp=items.length?'<div class="step"><button data-act="minus" data-k="'+k+'" aria-label="Make fewer">−</button><b>×'+st.n+'</b><button data-act="plus" data-k="'+k+'" aria-label="Make more">+</button></div>':'';
+      return '<article class="card'+(all?' done':'')+'"><div class="top"><div><h3>'+esc(d[0])+'</h3>'+(d[1]?'<div class="sub">'+esc(d[1])+'</div>':'')+'</div>'+stp+'</div>'+body+'</article>';
+    });
+    if(cards.length) html+='<h2>'+g.name+'</h2><div class="grid">'+cards.join("")+'</div>';
+  });
+  out.innerHTML = found ? html : '<p class="none-found">No drinks match “'+esc(term)+'”. Try another word.</p>';
+}
+
+tabsEl.addEventListener("click",function(e){
+  var b=e.target.closest(".tab"); if(!b) return;
+  cur=b.getAttribute("data-id"); renderTabs(); render();
+});
+document.getElementById("q").addEventListener("input",function(e){
+  term=e.target.value.trim().toLowerCase(); render();
+});
+function act(el){
+  var a=el.getAttribute("data-act"); if(!a) return;
+  var name=el.getAttribute("data-k"), st=S[name]; if(!st) return;
+  if(a==="tick"){var i=el.getAttribute("data-i"); st.done[i]=!st.done[i];}
+  else if(a==="plus"){st.n=Math.min(st.n+1,10);}
+  else if(a==="minus"){st.n=Math.max(st.n-1,1);}
+  else if(a==="reset"){st.done={};}
+  render();
+}
+out.addEventListener("click",function(e){var el=e.target.closest("[data-act]"); if(el) act(el);});
+out.addEventListener("keydown",function(e){
+  if((e.key===" "||e.key==="Enter")&&e.target.getAttribute("data-act")==="tick"){e.preventDefault();act(e.target);}
+});
+document.getElementById("clr").addEventListener("click",function(){S={};render();});
+/* Deep link from POS queue: recipes.html#Drink%20Name */
+(function(){
+  var h=decodeURIComponent(location.hash.slice(1)).trim().toLowerCase();
+  if(!h) return;
+  MENU.forEach(function(m){m.groups.forEach(function(g){g.drinks.forEach(function(d){
+    if(d[0].toLowerCase()===h){cur=m.id;term=h;document.getElementById("q").value=d[0];}
+  })})});
+})();
+renderTabs(); render();
+</script>
+</body>
+</html>

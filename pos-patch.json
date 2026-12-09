@@ -1,0 +1,62 @@
+[
+ {
+  "name": "load ui.js",
+  "old": "<script src=\"/bridge.js\"></script>",
+  "new": "<script src=\"/bridge.js\"></script>\n<script src=\"/ui.js\"></script>"
+ },
+ {
+  "name": "search + title above tabs",
+  "old": "<section class=\"view on\" id=\"pos\"><div id=\"menu\"><div id=\"tabs\"></div>",
+  "new": "<section class=\"view on\" id=\"pos\"><div id=\"menu\"><div id=\"sbar\"><input id=\"sq\" type=\"search\" placeholder=\"Search drinks\" aria-label=\"Search drinks\" autocomplete=\"off\"></div><h2 id=\"ttl\"></h2><div id=\"tabs\"></div>"
+ },
+ {
+  "name": "cart title",
+  "old": "<aside id=\"cart\"><button class=\"btn alt\" id=\"cx\">← Back to menu</button><div id=\"lines\"></div>",
+  "new": "<aside id=\"cart\"><button class=\"btn alt\" id=\"cx\">← Back to menu</button><h2 id=\"ctt\">Current order</h2><div id=\"lines\"></div>"
+ },
+ {
+  "name": "search filter",
+  "old": "const ms=()=>S.menu.filter(m=>m.c==cat),tf=",
+  "new": "let sq=\"\";const ms=()=>sq?S.menu.filter(m=>String(m.n).toLowerCase().includes(sq)):S.menu.filter(m=>m.c==cat),tf="
+ },
+ {
+  "name": "new card markup",
+  "old": "$(\"#grid\").innerHTML=ms().map(m=>`<div class=\"it${window.flag&&flag(m)?\" so\":\"\"}\"><b>${esc(m.n)}</b><div class=\"sz\">${szs(m).map(z=>`<button data-id=\"${m.id}\" data-s=\"${z}\">${z}<br>${P(pz(m,z,o.x))}</button>`).join(\"\")}</div></div>`).join(\"\")}",
+  "new": "$(\"#grid\").innerHTML=ms().map(posCard).join(\"\")}"
+ },
+ {
+  "name": "card helper (hoisted)",
+  "old": "$(\"#tabs\").onclick=e=>{const c=e.target.dataset.c;if(c){cat=c;tabs()}};",
+  "new": "function qtyOf(id){return cart.reduce((a,l)=>a+(l.id==id?l.q:0),0)}\nfunction posCard(m){const zs=szs(m),one=zs.length==1,n=qtyOf(m.id),f=window.flag?flag(m):\"\",t=m.sn?\"\":(m.t||o.t);\nreturn `<div class=\"it${f?\" so\":\"\"}${n?\" has\":\"\"}${one?\" single\":\"\"}\" data-id=\"${m.id}\">${m.img?`<img src=\"${esc(m.img)}\" alt=\"\">`:\"\"}<b>${esc(m.n)}</b>${one?`<span class=\"price\">${P(pz(m,zs[0],o.x))}</span><span class=\"tag\">${[t,zs[0]].filter(Boolean).join(\" · \")}</span>`:\"\"}${f?`<span class=\"sob\">${f}</span>`:\"\"}<span class=\"cnt\">×${n}</span><div class=\"sz\">${zs.map(z=>`<button data-id=\"${m.id}\" data-s=\"${z}\"${one?` aria-label=\"Add ${esc(m.n)}, ${P(pz(m,z,o.x))}\"`:\"\"}>${one?\"Tap to add\":z+\"<br>\"+P(pz(m,z,o.x))}</button>`).join(\"\")}</div></div>`}\n$(\"#tabs\").onclick=e=>{const c=e.target.dataset.c;if(c){cat=c;tabs()}};"
+ },
+ {
+  "name": "tap anywhere on single-size card",
+  "old": "const b=e.target.closest(\"button[data-s]\");if(!b)return;aoSel=null;",
+  "new": "const it0=e.target.closest(\".it.single\"),b=e.target.closest(\"button[data-s]\")||(it0&&it0.querySelector(\"button[data-s]\"));if(!b)return;aoSel=null;"
+ },
+ {
+  "name": "Clear order confirmation",
+  "old": "$(\"#clr\").onclick=()=>{cart=[];dc=false;$(\"#cn\").value=\"\";draw()};",
+  "new": "$(\"#clr\").onclick=async()=>{const n=cart.reduce((a,l)=>a+l.q,0);if(!n)return;const ok=window.confirmClearOrder?await confirmClearOrder(n,calc().total):confirm(\"Clear this order?\");if(!ok)return;cart=[];dc=false;window.RD=false;$(\"#cn\").value=\"\";$(\"#ph\").value=\"\";draw()};"
+ },
+ {
+  "name": "remove unconfirmed loyalty clear",
+  "old": "document.getElementById(\"clr\").addEventListener(\"click\",function(){window.RD=false;document.getElementById(\"ph\").value=\"\";draw()});",
+  "new": ""
+ },
+ {
+  "name": "delete menu item modal",
+  "old": "if(d.del){const m=S.menu.find(x=>x.id==d.del);if(m&&confirm('Delete \"'+m.n+'\"?')){S.menu=S.menu.filter(x=>x.id!=d.del);save();tabs();draw();ml();toast(\"Deleted\")}return}",
+  "new": "if(d.del){const m=S.menu.find(x=>x.id==d.del);if(m)confirmDialog({title:'Delete \"'+m.n+'\"?',message:\"It will be removed from the menu.\",keepText:\"Keep\",confirmText:\"Delete\"}).then(ok=>{if(ok){S.menu=S.menu.filter(x=>x.id!=d.del);save();tabs();draw();ml();toast(\"Deleted\")}});return}"
+ },
+ {
+  "name": "delete add-on modal",
+  "old": "if(d.aod){const a=(S.ao||[]).find(x=>x.id==d.aod);if(a&&confirm('Delete \"'+a.n+'\"?')){S.ao=S.ao.filter(x=>x.id!=d.aod);save();aol();toast(\"Deleted\")}return}",
+  "new": "if(d.aod){const a=(S.ao||[]).find(x=>x.id==d.aod);if(a)confirmDialog({title:'Delete \"'+a.n+'\"?',message:\"It will be removed from the add-ons list.\",keepText:\"Keep\",confirmText:\"Delete\"}).then(ok=>{if(ok){S.ao=S.ao.filter(x=>x.id!=d.aod);save();aol();toast(\"Deleted\")}});return}"
+ },
+ {
+  "name": "search, title and count badges",
+  "old": "</body></html>",
+  "new": "<script>\n(function(){\nvar q=document.getElementById(\"sq\");\nq.addEventListener(\"input\",function(){sq=q.value.trim().toLowerCase();tabs()});\nfunction badges(){document.querySelectorAll(\"#grid .it[data-id]\").forEach(function(c){var n=qtyOf(c.dataset.id),k=c.querySelector(\".cnt\");c.classList.toggle(\"has\",n>0);if(k)k.textContent=\"×\"+n})}\nvar _t=tabs;tabs=function(){_t();var t=document.getElementById(\"ttl\");if(t)t.textContent=sq?\"Search results\":(cat==\"__ao\"?\"Add-ons\":cat);badges()};\nvar _d=draw;draw=function(){_d();badges()};\ntabs();\n})();\n</script>\n</body></html>"
+ }
+]

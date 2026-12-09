@@ -27,7 +27,7 @@
  {
   "name": "card helper (hoisted)",
   "old": "$(\"#tabs\").onclick=e=>{const c=e.target.dataset.c;if(c){cat=c;tabs()}};",
-  "new": "function qtyOf(id){return cart.reduce((a,l)=>a+(l.id==id?l.q:0),0)}\nfunction posCard(m){const zs=szs(m),one=zs.length==1,n=qtyOf(m.id),f=window.flag?flag(m):\"\";\nreturn `<div class=\"it${f?\" so\":\"\"}${n?\" has\":\"\"}${one?\" single\":\"\"}\" data-id=\"${m.id}\">${m.img?`<img src=\"${esc(m.img)}\" alt=\"\">`:\"\"}<b>${esc(m.n)}</b>${f?`<span class=\"sob\">${f}</span>`:\"\"}<span class=\"cnt\">×${n}</span><div class=\"sz\">${zs.map(z=>`<button data-id=\"${m.id}\" data-s=\"${z}\">${z}<br>${P(pz(m,z,o.x))}</button>`).join(\"\")}</div></div>`}\n$(\"#tabs\").onclick=e=>{const c=e.target.dataset.c;if(c){cat=c;tabs()}};"
+  "new": "function qtyOf(id){return cart.reduce((a,l)=>a+(l.id==id?l.q:0),0)}\nfunction posCard(m){const zs=szs(m),one=zs.length==1,n=qtyOf(m.id),f=window.flag?flag(m):\"\";\nreturn `<div class=\"it${f?\" so\":\"\"}${f==\"Sold out\"?\" out\":\"\"}${n?\" has\":\"\"}${one?\" single\":\"\"}\" data-id=\"${m.id}\">${m.img?`<img src=\"${esc(m.img)}\" alt=\"\">`:\"\"}<b>${esc(m.n)}</b>${f==\"Sold out\"?`<span class=\"sob\">${f}</span>`:\"\"}<span class=\"cnt\">×${n}</span><div class=\"sz\">${zs.map(z=>`<button data-id=\"${m.id}\" data-s=\"${z}\">${z}<br>${P(pz(m,z,o.x))}</button>`).join(\"\")}</div></div>`}\n$(\"#tabs\").onclick=e=>{const c=e.target.dataset.c;if(c){cat=c;tabs()}};"
  },
  {
   "name": "tap anywhere on single-size card",

@@ -58,4 +58,31 @@
       confirmText: 'Clear order'
     });
   };
+
+  /* Levitate the card that was just tapped. Survives the POS re-rendering the grid. */
+  var liftName = '', liftUntil = 0, liftTimer;
+  function applyLift() {
+    var g = document.getElementById('grid'); if (!g || Date.now() > liftUntil) return;
+    [].forEach.call(g.querySelectorAll('.it'), function (c) {
+      var b = c.querySelector('b');
+      if (b && b.textContent === liftName) c.classList.add('lift');
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var c = e.target.closest && e.target.closest('#grid .it'), b = c && c.querySelector('b');
+    if (!b) return;
+    liftName = b.textContent; liftUntil = Date.now() + 1600;
+    document.querySelectorAll('#grid .it.lift').forEach(function (x) { x.classList.remove('lift'); });
+    c.classList.add('lift');
+    clearTimeout(liftTimer);
+    liftTimer = setTimeout(function () {
+      liftUntil = 0;
+      document.querySelectorAll('#grid .it.lift').forEach(function (x) { x.classList.remove('lift'); });
+    }, 1600);
+  });
+  function watchGrid() {
+    var g = document.getElementById('grid');
+    if (g) new MutationObserver(applyLift).observe(g, { childList: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchGrid); else watchGrid();
 })();

@@ -26,7 +26,7 @@ async function initDb() {
   queueApply();
 }
 
-const KEYS = new Set(['pos', 'cost']);
+const KEYS = new Set(['pos', 'cost', 'rg']);   // rg = custom recipes added on the Recipes tab
 const keyGuard = (req, res, next) =>
   KEYS.has(req.params.key) ? next() : res.status(404).json({ error: 'unknown key' });
 

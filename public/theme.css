@@ -89,10 +89,8 @@ button.it:active{transform:scale(.97);background:#1d1d22;border-color:var(--gd)}
 #grid .it.has{transform:translateY(-3px);border-color:var(--mr);box-shadow:0 12px 22px rgba(0,0,0,.5),0 0 0 2px var(--mr)}
 #grid .it.lift{transform:translateY(-7px) scale(1.03);border-color:var(--gd);box-shadow:0 20px 34px rgba(0,0,0,.6),0 0 0 2px var(--gd),0 0 26px rgba(255,193,94,.4);animation:levitate .3s cubic-bezier(.2,.8,.2,1)}
 @keyframes levitate{from{transform:translateY(0) scale(.97)}60%{transform:translateY(-10px) scale(1.04)}to{transform:translateY(-7px) scale(1.03)}}
-/* low stock / sold out: dark, dashed, flat (stays tappable) */
-#grid .it.so{background:#1a1a1e;color:var(--tx);border:1px dashed rgba(255,193,94,.6);box-shadow:none}
-#grid .it.so b{color:var(--tx)}
-#grid .it.so .sz button{background:transparent;color:var(--gd);border:2px solid var(--gd);box-shadow:none}
+/* manually marked Sold out: same card, dimmed (low stock keeps the normal look) */
+#grid .it.out{opacity:.55}
 .sob{display:inline-block;align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(255,193,94,.15);color:var(--gd);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;letter-spacing:.3px;text-transform:uppercase}
 @media(max-width:700px){#grid{grid-template-columns:repeat(2,1fr);gap:10px;padding:10px}#grid .it{padding:12px}}
 @media(prefers-reduced-motion:reduce){#grid .it,#grid .it.lift{transition:none;animation:none}}
@@ -138,9 +136,6 @@ button.it:active{transform:scale(.97);background:#1d1d22;border-color:var(--gd)}
 #pos #grid .it{background:#fff}
 #pos #grid .it .tag{color:#6b4a35;font-size:13px;font-weight:600}
 #pos #grid .it .price{color:#b3201f}
-#pos #grid .it.so{background:#f6efe8;border:2px dashed #c9a36a;box-shadow:none}
-#pos #grid .it.so b{color:#6b4a35}
-#pos #grid .it.so .sz button{background:#fff;color:#b3201f;border:2px solid #b3201f;box-shadow:none}
 #pos .sob{background:#f6d9a8;color:#6b3d00}
 @media(max-width:700px){#pos{padding:8px;gap:0}#pos #cart{border-radius:0}#pos #ttl{font-size:24px}}
 

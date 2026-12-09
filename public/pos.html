@@ -189,12 +189,14 @@ const LOGO="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAACOCAMAAAA4o3URAA
 const today=()=>new Date().toLocaleDateString("en-CA"),esc=s=>String(s).replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]));
 const IC={z:["16oz"],t:"Iced"},HC={z:["8oz"],t:"Hot",nx:1},SD={z:["16oz"],t:"Iced",nx:1};
 const M=(c,p,o,a)=>a.map(([id,n])=>({id:"m"+id,n,c,p,...o}));
+const SN={z:["Regular"],t:"",sn:1,nx:1};
+const SNACKS=()=>[...M("Snacks",49,SN,[[47,"Fries (Solo)"]]),...M("Snacks",99,SN,[[48,"Fries (Platter)"]]),...M("Snacks",115,SN,[[49,"Nachos"]]),...M("Snacks",35,SN,[[50,"Pancit Canton"]])];
 const MENU=()=>[...M("Classic Drinks",99,IC,[[1,"Americano"],[2,"Oat Latte"],[3,"Spanish Latte"],[5,"Vanilla Latte"],[6,"Hazelnut Latte"],[15,"Creamy Coconut Latte"],[16,"Salted Caramel Latte"]]),
 ...M("Signature Drinks",129,IC,[[17,"Dirty Matcha"]]),...M("Signature Drinks",119,IC,[[13,"Sea-salt Latte"],[45,"Salted Oreo"],[14,"Caramel Macchiato"],[9,"Vanilla Cinnamon Latte"],[12,"Vanilla Sea-salt"],[10,"Mocha Latte"]]),
 ...M("Hot Coffee",89,HC,[[18,"Café Con Leche"],[20,"Vanilla"],[21,"Hazelnut"],[23,"Caramel"]]),
 ...M("Matcha Series",129,IC,[[46,"Matcha Oat"],[24,"Matcha Latte"],[28,"Matcha Sea-salt"],[25,"Matcha Strawberry"],[27,"Matcha Blueberry"],[26,"Matcha Mango"]]),
 ...M("Special Drinks",110,IC,[[40,"Sea-salt Chocolate"],[31,"Ube Milk"],[32,"Chocolate Milk"],[33,"Strawberry Milk"],[35,"Strawberry Choco"],[34,"Mango Milk"],[36,"Mango Choco"]]),
-...M("Soda Drinks",89,SD,[[38,"Green Apple"],[39,"Mango Twist"],[41,"Strawberry Lime"],[42,"Berry Blue"]])];
+...M("Soda Drinks",89,SD,[[38,"Green Apple"],[39,"Mango Twist"],[41,"Strawberry Lime"],[42,"Berry Blue"],[43,"Lychee"]]),...SNACKS()];
 const DEF=()=>({set:{name:"Koinonia Cafe",addr:"Your address here",vat:false,pin:"1234",s16:20,shot:20,pwd:20},orders:[],seq:{d:"",n:0},mv:4,menu:MENU()});
 let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}if(!S||!S.menu)S=DEF();if(!S.staff)S.staff=[{n:"Owner",pin:S.set.pin||"1234",r:"owner"},{n:"Cashier",pin:"0000",r:"cashier"}];if(!S.shifts)S.shifts=[];if(S.shift===undefined)S.shift=null;
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
@@ -210,7 +212,7 @@ window.addEventListener("koinonia-sync",e=>{
     if(!S.staff)S.staff=[];
     if(!S.shifts)S.shifts=[];
     if(S.shift===undefined)S.shift=null;
-    if(!S.prn)S.prn={m:"browser",cols:48,cut:true};
+    if(!S.prn)S.prn={m:"browser",cols:48,cut:true};if(!S.ao)S.ao=[];
     if(typeof tabs=="function")tabs();
     if(typeof draw=="function")draw();
     if(me){
@@ -220,24 +222,41 @@ window.addEventListener("koinonia-sync",e=>{
   }catch(_){}
 });
 if(S.mv!==4){S.menu=[...MENU(),...S.menu.filter(m=>String(m.id).length>8)];S.mv=4;save()}
-if(!S.prn)S.prn={m:"browser",cols:48,cut:true};
+if(!S.addSnacks){S.menu.push(...SNACKS().filter(m=>!S.menu.some(x=>x.id==m.id)));S.addSnacks=1;save()}
+if(!S.addLychee){if(!S.menu.some(m=>m.id=="m43"))S.menu.push(...M("Soda Drinks",89,SD,[[43,"Lychee"]]));S.addLychee=1;save()}
+if(!S.prn)S.prn={m:"browser",cols:48,cut:true};if(!S.ao)S.ao=[];
 let cat=S.menu[0].c,cart=[],o={t:"Iced",s:"12oz",x:false},dc=false,ty="Dine-in",unlocked=false;
 $("#lg").src=LOGO;
 const cats=()=>[...new Set(S.menu.map(m=>m.c))];
 const ms=()=>S.menu.filter(m=>m.c==cat),tf=()=>{const t=[...new Set(ms().map(m=>m.t||""))];return t.length==1?t[0]:""},szs=m=>m.z||["12oz","16oz"],pz=(m,z,x)=>m.p+(m.z?0:(z=="16oz"?+S.set.s16:0))+(x&&!m.nx?+S.set.shot:0);
-function tabs(){if(!cats().includes(cat))cat=cats()[0];$("#tabs").innerHTML=cats().map(c=>`<button class="tab ${c==cat?"on":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
-$("#opts").innerHTML=(tf()?`<span class="chip on">${tf()} only</span>`:["Iced","Hot"].map(t=>`<button class="chip ${o.t==t?"on":""}" data-o="${t}">${t}</button>`).join(""))+(ms().every(m=>m.nx)?"":`<button class="chip ${o.x?"on":""}" data-o="x">${o.x?"✓ ":"+ "}Extra shot (+${P(S.set.shot)})</button>`)+`<span style="color:var(--mu);font-size:13px">${ms().every(m=>m.z)?"Tap a size to add it to the order":"Tap 12oz or 16oz on a drink to add it"}</span>`;
+function tabs(){if(cat!="__ao"&&!cats().includes(cat))cat=cats()[0];$("#tabs").innerHTML=cats().map(c=>`<button class="tab ${c==cat?"on":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("")+`<button class="tab ${cat=="__ao"?"on":""}" data-c="__ao">+ Add-ons</button>`;if(cat=="__ao"){aoView();return}
+$("#opts").innerHTML=ms().every(m=>m.sn)?"":(tf()?`<span class="chip on">${tf()} only</span>`:["Iced","Hot"].map(t=>`<button class="chip ${o.t==t?"on":""}" data-o="${t}">${t}</button>`).join(""))+(ms().every(m=>m.nx)?"":`<button class="chip ${o.x?"on":""}" data-o="x">${o.x?"✓ ":"+ "}Extra shot (+${P(S.set.shot)})</button>`)+`<span style="color:var(--mu);font-size:13px">${ms().every(m=>m.z)?"Tap a size to add it to the order":"Tap 12oz or 16oz on a drink to add it"}</span>`;
 $("#grid").innerHTML=ms().map(m=>`<div class="it${window.flag&&flag(m)?" so":""}"><b>${esc(m.n)}</b><div class="sz">${szs(m).map(z=>`<button data-id="${m.id}" data-s="${z}">${z}<br>${P(pz(m,z,o.x))}</button>`).join("")}</div></div>`).join("")}
 $("#tabs").onclick=e=>{const c=e.target.dataset.c;if(c){cat=c;tabs()}};
 $("#opts").onclick=e=>{const k=e.target.dataset.o;if(!k)return;if(k=="Hot"||k=="Iced")o.t=k;if(k=="x")o.x=!o.x;tabs()};
-$("#grid").onclick=e=>{const b=e.target.closest("button[data-s]");if(!b)return;const sz=b.dataset.s,m=S.menu.find(x=>x.id==b.dataset.id),t=m.t||o.t,xs=o.x&&!m.nx;
+$("#grid").onclick=e=>{const ab=e.target.closest("button[data-ao]");if(ab){aoAdd(ab.dataset.ao);return}const b=e.target.closest("button[data-s]");if(!b)return;aoSel=null;const sz=b.dataset.s,m=S.menu.find(x=>x.id==b.dataset.id),t=m.sn?"":(m.t||o.t),xs=o.x&&!m.nx;
 const p=pz(m,sz,o.x),key=[m.id,t,sz,xs].join("|"),l=cart.find(x=>x.key==key&&!x.nt);
-l?l.q++:cart.push({key,id:m.id,z:sz,x:xs,c:m.c,n:m.n,d:`${t}, ${sz}${xs?", +shot":""}`,p,q:1});draw();b.classList.add("fl");setTimeout(()=>b.classList.remove("fl"),300)};
+l?l.q++:cart.push({key,id:m.id,z:sz,x:xs,c:m.c,n:m.n,d:m.sn?sz:`${t}, ${sz}${xs?", +shot":""}`,p,q:1});draw();b.classList.add("fl");setTimeout(()=>b.classList.remove("fl"),300)};
+
+/* ---- Add-ons: extras the cashier adds to a drink (owner manages the list in Admin > Add-ons) ---- */
+let aoSel=null;
+const aoLine=()=>aoSel&&cart.includes(aoSel)?aoSel:(cart[cart.length-1]||null);
+const aoKey=l=>l.key.split("+")[0]+(l.ao&&l.ao.length?"+"+l.ao.map(x=>x.id).join(","):"");
+const aoText=l=>l.d0+(l.ao&&l.ao.length?" + "+l.ao.map(x=>x.n).join(", "):"");
+function aoView(){
+const cur=aoLine();
+$("#opts").innerHTML=cart.length?`<label style="display:flex;gap:8px;align-items:center;font-size:14px">Add to <select id="aot" style="max-width:62vw">${cart.map((l,k)=>`<option value="${k}" ${l==cur?"selected":""}>${esc(l.n)} (${esc(l.d)})${l.q>1?" ×"+l.q:""}</option>`).join("")}</select></label>`:`<span style="color:var(--mu);font-size:14px">Add a drink to the order first, then choose its add-ons here.</span>`;
+$("#grid").innerHTML=(S.ao||[]).length?S.ao.map(a=>`<div class="it"><b>${esc(a.n)}</b><div class="sz"><button data-ao="${a.id}">${+a.p>0?"+ "+P(+a.p):"Free"}</button></div></div>`).join(""):`<p style="color:var(--mu);padding:14px">No add-ons yet. The owner can add them in Admin &gt; Add-ons.</p>`}
+$("#opts").onchange=e=>{if(e.target.id=="aot"){aoSel=cart[+e.target.value]||null}};
+function aoAdd(id){const a=(S.ao||[]).find(x=>x.id==id),l=aoLine();if(!a)return;if(!l){alert("Add a drink to the order first.");return}
+let t=l;if(l.q>1){l.q--;t=Object.assign({},l,{q:1,ao:(l.ao||[]).map(x=>Object.assign({},x))});cart.splice(cart.indexOf(l)+1,0,t)}
+if(!t.d0)t.d0=t.d;t.ao=t.ao||[];t.ao.push({id:a.id,n:a.n,p:+a.p||0,i:a.i||"",q:+a.q||0});t.p+=+a.p||0;t.key=aoKey(t);t.d=aoText(t);aoSel=t;draw();aoView();toast("Added "+a.n)}
+function aoRem(k,j){const l=cart[k];if(!l||!l.ao||!l.ao[j])return;const x=l.ao.splice(j,1)[0];l.p-=+x.p||0;l.key=aoKey(l);l.d=aoText(l);draw();if(cat=="__ao")aoView()}
 const calc=()=>{const sub=cart.reduce((a,l)=>a+l.p*l.q,0),d=Math.min(sub,(dc?Math.round(sub*S.set.pwd)/100:0)+(window.RD&&cart.length?Math.min.apply(null,cart.map(l=>l.p)):0)),total=sub-d;return{sub,d,total,vat:S.set.vat?Math.round(total/1.12*0.12*100)/100:0}};
-function draw(){const c=calc();$("#lines").innerHTML=cart.length?cart.map((l,k)=>`<div class="ln"><div><b>${esc(l.n)}</b><small>${esc(l.d)} · ${P(l.p)}</small>${l.nt?`<small style="color:var(--gd)">📝 ${esc(l.nt)}</small>`:""}<button class="chip" data-k="${k}" data-a="note" style="margin-top:4px;padding:3px 10px">✎ Note</button></div><button class="q" data-k="${k}" data-a="-">−</button><b>${l.q}</b><button class="q" data-k="${k}" data-a="+">+</button></div>`).join(""):`<p style="color:var(--mu)">No items yet. Tap a drink to add it.</p>`;
+function draw(){const c=calc();$("#lines").innerHTML=cart.length?cart.map((l,k)=>`<div class="ln"><div><b>${esc(l.n)}</b><small>${esc(l.d)} · ${P(l.p)}</small>${(l.ao||[]).map((x,j)=>`<button class="chip" data-k="${k}" data-a="rao" data-j="${j}" style="margin:3px 4px 0 0;padding:2px 9px">${esc(x.n)} ✕</button>`).join("")}${l.nt?`<small style="color:var(--gd)">📝 ${esc(l.nt)}</small>`:""}<button class="chip" data-k="${k}" data-a="note" style="margin-top:4px;padding:3px 10px">✎ Note</button></div><button class="q" data-k="${k}" data-a="-">−</button><b>${l.q}</b><button class="q" data-k="${k}" data-a="+">+</button></div>`).join(""):`<p style="color:var(--mu)">No items yet. Tap a drink to add it.</p>`;
 $("#st").textContent=P(c.sub);$("#dl").textContent=dc?`PWD/Senior ${S.set.pwd}%`:(window.RD?"Free drink (stamps)":"Discount");$("#dv").textContent=c.d?"−"+P(c.d):P(0);$("#tt").textContent=P(c.total);const nq=cart.reduce((a,l)=>a+l.q,0);$("#cb").textContent=nq?`View order · ${nq} item${nq>1?"s":""} · ${P(c.total)}`:"No items yet";
 $("#ctl").innerHTML=["Dine-in","Takeout","Delivery"].map(t=>`<button class="chip ${ty==t?"on":""}" data-t="${t}">${t}</button>`).join("")+`<button class="chip ${dc?"on":""}" data-d="1">PWD/Senior</button>`}
-$("#lines").onclick=e=>{const k=e.target.dataset.k;if(k==null)return;if(e.target.dataset.a=="note"){window.noteFor&&noteFor(+k);return}e.target.dataset.a=="+"?cart[k].q++:cart[k].q--;cart=cart.filter(l=>l.q>0);draw()};
+$("#lines").onclick=e=>{const k=e.target.dataset.k;if(k==null)return;if(e.target.dataset.a=="note"){window.noteFor&&noteFor(+k);return}if(e.target.dataset.a=="rao"){aoRem(+k,+e.target.dataset.j);return}e.target.dataset.a=="+"?cart[k].q++:cart[k].q--;cart=cart.filter(l=>l.q>0);draw()};
 $("#ctl").onclick=e=>{if(e.target.dataset.t)ty=e.target.dataset.t;if(e.target.dataset.d)dc=!dc;draw()};
 $("#clr").onclick=()=>{cart=[];dc=false;$("#cn").value="";draw()};
 const modal=h=>{$("#mb").innerHTML=h;$("#mod").classList.add("on")},close=()=>$("#mod").classList.remove("on");
@@ -251,7 +270,7 @@ const upd=()=>{const t=+$("#tn").value||0;$("#ch").textContent=P(Math.max(0,t-c.
 $("#mb").onclick=e=>{const d=e.target.dataset;if(d.m){pm=d.m;document.querySelectorAll(".pm").forEach(b=>b.classList.toggle("on",b==e.target));$("#rf").style.display=pm=="Cash"?"none":"block";if(pm!="Cash")$("#tn").value=c.total;upd()}if(d.v){$("#tn").value=d.v;upd()}};
 $("#ok").onclick=()=>{const t=+$("#tn").value||0;if(t<c.total-0.001){alert("Amount received is less than the total.");return}
 const dt=new Date(),dd=today();if(S.seq.d!=dd)S.seq={d:dd,n:0};S.seq.n++;
-const ord={no:String(S.seq.n).padStart(3,"0"),d:dd,t:dt.toLocaleTimeString("en-PH",{hour:"2-digit",minute:"2-digit"}),items:cart.map(l=>({n:l.n+" ("+l.d+")",b:l.n,c:l.c,q:l.q,p:l.p,id:l.id,z:l.z,x:!!l.x,nt:l.nt||""})),sub:c.sub,disc:c.d,total:c.total,vat:c.vat,m:pm,ref:pm=="Cash"?"":$("#rn").value,paid:t,chg:Math.max(0,t-c.total),ty,cn:$("#cn").value.trim(),v:false,st:"new",ts:Date.now(),by:me?me.n:"",sh:S.shift?S.shift.id:0};
+const ord={no:String(S.seq.n).padStart(3,"0"),d:dd,t:dt.toLocaleTimeString("en-PH",{hour:"2-digit",minute:"2-digit"}),items:cart.map(l=>({n:l.n+" ("+l.d+")",b:l.n,c:l.c,q:l.q,p:l.p,id:l.id,z:l.z,x:!!l.x,nt:l.nt||"",ao:(l.ao||[]).map(x=>({n:x.n,p:x.p,i:x.i||"",q:+x.q||0}))})),sub:c.sub,disc:c.d,total:c.total,vat:c.vat,m:pm,ref:pm=="Cash"?"":$("#rn").value,paid:t,chg:Math.max(0,t-c.total),ty,cn:$("#cn").value.trim(),v:false,st:"new",ts:Date.now(),by:me?me.n:"",sh:S.shift?S.shift.id:0};
 if(window.loyDone)loyDone(ord);S.orders.push(ord);save();window.invRefresh&&setTimeout(window.invRefresh,2500);if(pm=="Cash"&&S.prn.dr!==false)kickDrawer();cart=[];dc=false;$("#cn").value="";$("#cart").classList.remove("open");draw();que();showRc(ord)}};
 function rcHTML(r){const L=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
 return`<div class="rc"><img src="${LOGO}" alt=""><div style="text-align:center"><b>${esc(S.set.name)}</b><br>${esc(S.set.addr)}</div><hr>${L("Order #"+r.no,r.ty)}${r.cn?L("Name",esc(r.cn)):""}${L(r.d,r.t)}<hr>${r.items.map(i=>`<div>${esc(i.n)}</div>`+L(`&nbsp;&nbsp;${i.q} x ${P(i.p)}`,P(i.q*i.p))).join("")}<hr>${L("Subtotal",P(r.sub))}${r.disc?L("PWD/Senior disc.","−"+P(r.disc)):""}<b>${L("TOTAL",P(r.total))}</b>${r.vat?L("VAT incl. (12%)",P(r.vat)):""}${L("Paid ("+r.m+")",P(r.paid))}${L("Change",P(r.chg))}${r.ref?L("Ref",esc(r.ref)):""}<hr><div style="text-align:center">Thank you! See you again.<br>This is not an official receipt.</div></div>`}
@@ -349,15 +368,19 @@ saveFile(`Koinonia_Sales_${dates.length>1?"ALL":dates[0]}.xlsx`,xlsx([["Summary"
 $("#ex").onclick=()=>xls([$("#rd").value]);$("#exa").onclick=()=>xls([...new Set(S.orders.map(r=>r.d))].sort());
 /* ---- Admin v2: tabs, cards, toggles, toast ---- */
 let at="today",mq="",mo={},tm;
-const AT=[["today","Today"],["menu","Menu"],["staff","Staff"],["set","Settings"],["prn","Printer"]],A=$("#ad");
+const AT=[["today","Today"],["menu","Menu"],["ao","Add-ons"],["staff","Staff"],["set","Settings"],["prn","Printer"]],A=$("#ad");
 function toast(m,bad){let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";document.body.appendChild(t)}t.textContent=m||"Saved ✓";t.className="on"+(bad?" bad":"");clearTimeout(tm);tm=setTimeout(()=>t.className="",1800)}
 const fld=(l,h,i)=>`<label class="f"><span>${l}</span>${i}${h?`<small>${h}</small>`:""}</label>`,sw=(a,on)=>`<label class="sw"><input type="checkbox" ${a} ${on?"checked":""}><i></i></label>`;
 function ml(){const q=mq.trim().toLowerCase(),C=cats();
 $("#ml").innerHTML=C.map(c=>{const L=S.menu.filter(m=>m.c==c&&(!q||String(m.n).toLowerCase().includes(q)||c.toLowerCase().includes(q)));if(q&&!L.length)return"";
 return`<details data-c="${esc(c)}" ${q||mo[c]?"open":""}><summary><b>${esc(c)}</b><span>${S.menu.filter(m=>m.c==c).length} items</span></summary><div class="mb"><label class="f"><span>Rename category</span><input data-rc="${esc(c)}" value="${esc(c)}"></label>${L.map(m=>`<div class="mr"><input data-m="${m.id}" data-f="n" value="${esc(m.n)}" aria-label="Item name"><div class="ig"><b>₱</b><input type="number" inputmode="decimal" data-m="${m.id}" data-f="p" value="${m.p}" aria-label="Price"></div><select data-m="${m.id}" data-f="c" title="Move to category">${C.map(k=>`<option ${k==m.c?"selected":""}>${esc(k)}</option>`).join("")}</select><button class="x" data-del="${m.id}" aria-label="Delete ${esc(m.n)}">✕</button></div>`).join("")}</div></details>`}).join("")||`<p class="mu">No items match.</p>`}
+function aoLoadIng(){if(window.AOING)return;fetch("/api/cost").then(r=>r.json()).then(c=>{window.AOING=((c&&c.ing)||[]).map(x=>({id:x.id,n:x.n,u:x.u}));aol()}).catch(()=>{})}
+function aol(){const L=S.ao||[],I=window.AOING||[],el=$("#aol");if(!el)return;
+el.innerHTML=L.length?L.map(a=>{const g=I.find(x=>x.id==a.i);return`<div class="cd" style="margin:8px 0;padding:10px"><div style="display:flex;gap:6px;align-items:center"><input data-ao="${a.id}" data-f="n" value="${esc(a.n)}" aria-label="Add-on name" style="flex:1;min-width:0"><div class="ig"><b>₱</b><input type="number" inputmode="decimal" data-ao="${a.id}" data-f="p" value="${+a.p||0}" aria-label="Price" style="width:90px"></div><button class="x" data-aod="${a.id}" aria-label="Delete ${esc(a.n)}">✕</button></div><div style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap"><select data-ao="${a.id}" data-f="i" aria-label="Stock item used" style="flex:1;min-width:140px"><option value="">No stock link</option>${I.map(x=>`<option value="${esc(x.id)}" ${x.id==a.i?"selected":""}>${esc(x.n)}</option>`).join("")}</select>${a.i?`<input type="number" inputmode="decimal" data-ao="${a.id}" data-f="q" value="${+a.q||0}" aria-label="Amount used" style="width:90px"><small class="mu">${esc(g?g.u:"")} per add-on</small>`:""}</div></div>`}).join(""):`<p class="mu">No add-ons yet. Tap + Add add-on.</p>`}
 function body(){const s=S.set,p=S.prn,B=$("#ab");
 if(at=="today"){B.innerHTML=`<div id="act"></div>`;act()}
 else if(at=="menu"){B.innerHTML=`<div class="bar"><input id="mq" type="search" placeholder="Search menu…" value="${esc(mq)}"><button class="btn sm" data-a="addm">+ Add item</button></div><div id="ml"></div>`;ml()}
+else if(at=="ao"){B.innerHTML=`<div class="bar"><span class="mu" style="flex:1">Extras a cashier can add to a drink. Link one to a stock item and it is deducted automatically.</span><button class="btn sm" data-a="addao">+ Add add-on</button></div><div id="aol"></div>`;aol();aoLoadIng()}
 else if(at=="staff"){const weak=["1234","0000","1111"],cnt={};S.staff.forEach(x=>cnt[x.pin]=(cnt[x.pin]||0)+1);
 B.innerHTML=`<div class="cd"><div class="hd"><h3>Staff</h3><button class="btn sm" data-a="adds">+ Add staff</button></div>${S.staff.some(x=>cnt[x.pin]>1)?`<p class="warn">Some staff share a PIN. Give each person their own.</p>`:""}${S.staff.map((x,k)=>`<div class="sr"><span class="av ${x.r=="owner"?"own":""}">${esc((String(x.n||"?").trim().charAt(0)||"?").toUpperCase())}</span><input data-st="${k}" data-f="n" value="${esc(x.n)}" aria-label="Name"><div class="ig pw"><input type="password" inputmode="numeric" data-st="${k}" data-f="pin" value="${esc(x.pin)}" aria-label="PIN"><button class="eye" data-eye="1" aria-label="Show PIN">👁</button></div><select data-st="${k}" data-f="r"><option>cashier</option><option ${x.r=="owner"?"selected":""}>owner</option></select><button class="x" data-ds="${k}" aria-label="Delete ${esc(x.n)}">✕</button>${weak.includes(String(x.pin))?`<small class="warn w100">Weak PIN. Please change it.</small>`:""}</div>`).join("")}</div>`}
 else if(at=="set"){B.innerHTML=`<div class="cd"><h3>Cafe info</h3><div class="g2">${fld("Cafe name","",`<input data-s="name" value="${esc(s.name)}">`)}${fld("Address","",`<input data-s="addr" value="${esc(s.addr)}">`)}</div></div>
@@ -378,6 +401,7 @@ $("#ny").onclick=()=>{const n=$("#nn").value.trim(),pr=parseFloat($("#np").value
 A.oninput=e=>{if(e.target.id=="mq"){mq=e.target.value;ml()}};
 A.addEventListener("toggle",e=>{const c=e.target.dataset&&e.target.dataset.c;if(c!=null)mo[c]=e.target.open},true);
 A.onchange=e=>{const t=e.target,d=t.dataset;
+if(d.ao!=null){const a=(S.ao||[]).find(x=>x.id==d.ao);if(!a)return;a[d.f]=(d.f=="p"||d.f=="q")?Math.max(0,+t.value||0):d.f=="n"?(t.value.trim().slice(0,40)||a.n):t.value;save();if(d.f=="i")aol();toast();return}
 if(d.rc!=null){const v=t.value.trim();if(v&&v!=d.rc){S.menu.forEach(m=>{if(m.c==d.rc)m.c=v});if(cat==d.rc)cat=v;if(mo[d.rc]){mo[v]=true;delete mo[d.rc]}save();tabs();ml();toast()}return}
 if(d.p){S.prn[d.p]=d.p=="cols"?Math.max(24,Math.min(64,+t.value||48)):(d.p=="cut"||d.p=="dr")?t.checked:t.value;save();toast();return}
 if(d.s){S.set[d.s]=d.s=="vat"?t.checked:["s16","shot","pwd"].includes(d.s)?+t.value:t.value;save();draw();toast();return}
@@ -385,6 +409,8 @@ if(d.st!=null){S.staff[d.st][d.f]=t.value;save();const weak=["1234","0000","1111
 if(d.m){const m=S.menu.find(x=>x.id==d.m);if(!m)return;m[d.f]=d.f=="p"?+t.value:t.value;save();tabs();draw();if(d.f=="c")ml();toast()}};
 A.onclick=e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
 if(d.at){at=d.at;adm();return}
+if(d.a=="addao"){const n=(prompt("Add-on name? (for example: Oat milk)")||"").trim();if(!n)return;const pr=parseFloat(prompt("Price in pesos? (0 if free)","0"));if(!(pr>=0))return;(S.ao=S.ao||[]).push({id:"a"+Date.now().toString(36),n:n.slice(0,40),p:pr,i:"",q:0});save();aol();toast("Added "+n);return}
+if(d.aod){const a=(S.ao||[]).find(x=>x.id==d.aod);if(a&&confirm('Delete "'+a.n+'"?')){S.ao=S.ao.filter(x=>x.id!=d.aod);save();aol();toast("Deleted")}return}
 if(d.eye){const i=t.previousElementSibling;i.type=i.type=="password"?"text":"password";return}
 if(d.a=="prc"){const pm=S.prn.m;if(pm=="browser"||pm=="rawbt"){$("#prs").textContent="Pick USB / COM port, USB direct or Bluetooth as the print method first, then tap Connect printer.";return}(pm=="serial"?serConn(true):pm=="usb"?usbConn(true):bleConn(true)).then(()=>{$("#prs").textContent="Connected"+(pm=="ble"&&bleD?" to "+(bleD.name||"printer"):"")+". Tap Test print to check."}).catch(x=>{if(!x||x.name!="NotFoundError")$("#prs").textContent="Could not connect: "+(x.message||x)});return}
 if(d.a=="prtest"){testPrint();return}

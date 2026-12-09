@@ -198,7 +198,7 @@ function render(){
         return '<li class="tick'+(st.done[i]?' on':'')+'" role="checkbox" tabindex="0" aria-checked="'+!!st.done[i]+'" data-act="tick" data-k="'+k+'" data-i="'+i+'"><span class="amt'+(p[0]?'':' none')+'">'+(p[0]?esc(scale(p[0],st.n)):'Add')+'</span><span>'+esc(p[1])+'</span></li>';
       }).join("")+"</ul>"+'<div class="prog"><i style="width:'+(cnt/items.length*100)+'%"></i></div><div class="foot"><span class="'+(all?'ok':'')+'">'+(all?'✓ Ready to serve':cnt+' of '+items.length+' added')+'</span>'+(cnt?'<button class="reset" data-act="reset" data-k="'+k+'">Reset</button>':'')+'</div>' : '<div class="empty">Recipe not added yet.</div>';
       var stp=items.length?'<div class="step"><button data-act="minus" data-k="'+k+'" aria-label="Make fewer">−</button><b>×'+st.n+'</b><button data-act="plus" data-k="'+k+'" aria-label="Make more">+</button></div>':'';
-      var cr=(OWN&&d[3])?'<div class="cr"><button class="reset" data-act="edit" data-cid="'+esc(d[3])+'">Edit</button><button class="reset" data-act="del" data-cid="'+esc(d[3])+'">Delete</button></div>':'';
+      var cr=OWN?('<div class="cr"><button class="reset" data-act="edit" '+(d[3]?'data-cid="'+esc(d[3])+'"':'data-okey="'+esc(d[4])+'"')+'>Edit</button>'+(d[3]?'<button class="reset" data-act="del" data-cid="'+esc(d[3])+'">Delete</button>':(d[5]?'<button class="reset" data-act="revert" data-okey="'+esc(d[4])+'">Restore original</button>':''))+'</div>'):'';
       return '<article class="card'+(all?' done':'')+'"><div class="top"><div><h3>'+esc(d[0])+'</h3>'+(d[1]?'<div class="sub">'+esc(d[1])+'</div>':'')+'</div>'+stp+'</div>'+body+cr+'</article>';
     });
     if(cards.length) html+='<h2>'+g.name+'</h2><div class="grid">'+cards.join("")+'</div>';
@@ -215,7 +215,8 @@ document.getElementById("q").addEventListener("input",function(e){
 });
 function act(el){
   var a=el.getAttribute("data-act"); if(!a) return;
-  if(a==="edit"){openForm(el.getAttribute("data-cid"));return}
+  if(a==="edit"){openForm(el.getAttribute("data-cid"),el.getAttribute("data-okey"));return}
+  if(a==="revert"){revertRecipe(el.getAttribute("data-okey"));return}
   if(a==="del"){delRecipe(el.getAttribute("data-cid"));return}
   var name=el.getAttribute("data-k"), st=S[name]; if(!st) return;
   if(a==="tick"){var i=el.getAttribute("data-i"); st.done[i]=!st.done[i];}
@@ -241,10 +242,14 @@ deepLink();
 renderTabs(); render();
 
 /* ---- Add / edit / delete your own recipes (saved on the server, shown on every device) ---- */
-var BASE=MENU,CUSTOM={recipes:[]},OWN=/[?&]o=1/.test(location.search),editId=null;
+var BASE=MENU,CUSTOM={recipes:[],over:{}},editKey=null,OWN=/[?&]o=1/.test(location.search),editId=null;
 if(OWN)document.getElementById("newr").style.display="";
 function buildMenu(){
   var m=JSON.parse(JSON.stringify(BASE));
+  m.forEach(function(s){s.groups.forEach(function(g){g.drinks.forEach(function(d){
+    var k=s.id+"|"+d[0],o=CUSTOM.over[k];d[4]=k;
+    if(o){d[0]=o.n||d[0];d[1]=o.sub!=null?o.sub:d[1];d[2]=o.it;d[5]=1}
+  })})});
   CUSTOM.recipes.forEach(function(r){
     var s=m.filter(function(x){return x.label.toLowerCase()===String(r.s).toLowerCase()})[0];
     if(!s){s={id:"c"+String(r.s).toLowerCase().replace(/[^a-z0-9]/g,""),label:r.s,color:["--coffee","--non","--soda"][m.length%3],groups:[]};m.push(s)}
@@ -261,60 +266,77 @@ function refresh(keep){
 }
 function loadCustom(){
   return fetch("/api/rg").then(function(r){return r.json()}).then(function(d){
-    CUSTOM={recipes:(d&&Array.isArray(d.recipes))?d.recipes:[]};
+    CUSTOM={recipes:(d&&Array.isArray(d.recipes))?d.recipes:[],over:(d&&d.over&&typeof d.over==="object")?d.over:{}};
     refresh();deepLink();renderTabs();render();
   }).catch(function(){});
 }
-function putCustom(list){
-  return fetch("/api/rg",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({recipes:list})}).then(function(r){if(!r.ok)throw new Error("save")});
+function putCustom(list,over){
+  return fetch("/api/rg",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({recipes:list,over:over||CUSTOM.over||{}})}).then(function(r){if(!r.ok)throw new Error("save")});
 }
 function $v(id){return document.getElementById(id).value.trim()}
 function rowHTML(a,n){return '<div class="rw"><input class="ra" placeholder="Amount (40cc)" value="'+esc(a)+'" aria-label="Amount"><input class="rn" placeholder="Ingredient" value="'+esc(n)+'" aria-label="Ingredient"><button type="button" class="rx" aria-label="Remove">✕</button></div>'}
-function openForm(id){
-  editId=id||null;
-  var r=id?CUSTOM.recipes.filter(function(x){return x.id===id})[0]:null;
+function openForm(id,okey){
+  editId=id||null;editKey=okey||null;
+  var r=id?CUSTOM.recipes.filter(function(x){return x.id===id})[0]:null,base=null;
+  if(okey)MENU.forEach(function(s){s.groups.forEach(function(g){g.drinks.forEach(function(d){if(d[4]===okey)base=d})})});
   var labels=MENU.map(function(s){return s.label}),groups={};
   MENU.forEach(function(s){s.groups.forEach(function(g){groups[g.name]=1})});
-  var rows=(r&&r.it.length?r.it:[["",""],["",""],["",""]]);
-  var d=document.createElement("div");d.className="mo";d.id="mo";
-  d.innerHTML='<div class="box" role="dialog" aria-label="Recipe"><h2>'+(r?"Edit recipe":"New recipe")+'</h2>'+
-    '<label for="fn">Drink name</label><input id="fn" maxlength="40" placeholder="e.g. Spanish Latte" value="'+esc(r?r.n:"")+'">'+
-    '<label for="fs">Series</label><select id="fs">'+labels.map(function(l){return '<option'+(r&&String(r.s).toLowerCase()===l.toLowerCase()?' selected':'')+'>'+esc(l)+'</option>'}).join("")+'<option value="__new">+ New series…</option></select>'+
+  var rows=r?r.it:(base?parse(base[2]):[]);if(!rows.length)rows=[["",""],["",""],["",""]];
+  var nm=r?r.n:(base?base[0]:""),sub=r?(r.sub||""):(base?(base[1]||""):"");
+  var sg=okey?"":('<label for="fs">Series</label><select id="fs">'+labels.map(function(l){return '<option'+(r&&String(r.s).toLowerCase()===l.toLowerCase()?' selected':'')+'>'+esc(l)+'</option>'}).join("")+'<option value="__new">+ New series…</option></select>'+
     '<input id="fns" maxlength="30" placeholder="New series name (e.g. Matcha)" style="display:none;margin-top:6px">'+
-    '<label for="fg">Group (section on the page)</label><input id="fg" list="gl" maxlength="40" placeholder="e.g. Special drinks" value="'+esc(r?r.g:"")+'"><datalist id="gl">'+Object.keys(groups).map(function(g){return '<option value="'+esc(g)+'">'}).join("")+'</datalist>'+
-    '<label for="fsub">Note (optional)</label><input id="fsub" maxlength="40" placeholder="e.g. Top Series" value="'+esc(r?(r.sub||""):"")+'">'+
+    '<label for="fg">Group (section on the page)</label><input id="fg" list="gl" maxlength="40" placeholder="e.g. Special drinks" value="'+esc(r?r.g:"")+'"><datalist id="gl">'+Object.keys(groups).map(function(g){return '<option value="'+esc(g)+'">'}).join("")+'</datalist>');
+  var d=document.createElement("div");d.className="mo";d.id="mo";
+  d.innerHTML='<div class="box" role="dialog" aria-label="Recipe"><h2>'+((r||base)?"Edit recipe":"New recipe")+'</h2>'+
+    '<label for="fn">Drink name</label><input id="fn" maxlength="40" placeholder="e.g. Spanish Latte" value="'+esc(nm)+'">'+sg+
+    '<label for="fsub">Note (optional)</label><input id="fsub" maxlength="40" placeholder="e.g. Top Series" value="'+esc(sub)+'">'+
     '<label>Ingredients, in the order they are added</label><div id="rr">'+rows.map(function(p){return rowHTML(p[0],p[1])}).join("")+'</div>'+
     '<button type="button" class="btng" id="addrow">+ Add ingredient</button>'+
     '<p class="err" id="ferr"></p><div style="display:flex;gap:8px;margin-top:6px"><button type="button" class="btnp" id="fsave">Save recipe</button><button type="button" class="btng" id="fcancel">Cancel</button></div></div>';
   document.body.appendChild(d);
   document.getElementById("fn").focus();
-  document.getElementById("fs").onchange=function(e){document.getElementById("fns").style.display=e.target.value==="__new"?"":"none"};
+  if(!okey)document.getElementById("fs").onchange=function(e){document.getElementById("fns").style.display=e.target.value==="__new"?"":"none"};
   document.getElementById("addrow").onclick=function(){document.getElementById("rr").insertAdjacentHTML("beforeend",rowHTML("",""))};
   document.getElementById("rr").onclick=function(e){if(e.target.classList.contains("rx")){var w=e.target.parentNode;if(document.querySelectorAll(".rw").length>1)w.remove();else{w.querySelector(".ra").value="";w.querySelector(".rn").value=""}}};
   document.getElementById("fcancel").onclick=closeForm;
   document.getElementById("fsave").onclick=saveForm;
 }
-function closeForm(){var d=document.getElementById("mo");if(d)d.remove();editId=null}
+function closeForm(){var d=document.getElementById("mo");if(d)d.remove();editId=null;editKey=null}
 function saveForm(){
-  var n=$v("fn"),ser=document.getElementById("fs").value==="__new"?$v("fns"):document.getElementById("fs").value,g=$v("fg")||"Other",sub=$v("fsub"),it=[];
+  var n=$v("fn"),sub=$v("fsub"),it=[],err=document.getElementById("ferr");
   document.querySelectorAll(".rw").forEach(function(w){var a=w.querySelector(".ra").value.trim(),nm=w.querySelector(".rn").value.trim();if(nm)it.push([a,nm])});
-  if(!n||!ser||!it.length){document.getElementById("ferr").textContent="Enter the drink name, the series and at least one ingredient.";return}
+  var b=document.getElementById("fsave");
+  function fail(){b.disabled=false;b.textContent="Save recipe";err.textContent="Could not save. Check the connection and try again."}
+  if(editKey){   /* editing a built-in recipe: saved as an override, the original stays restorable */
+    if(!n||!it.length){err.textContent="Enter the drink name and at least one ingredient.";return}
+    var over=JSON.parse(JSON.stringify(CUSTOM.over||{}));over[editKey]={n:n,sub:sub,it:it};
+    b.disabled=true;b.textContent="Saving…";
+    putCustom(CUSTOM.recipes,over).then(function(){CUSTOM.over=over;closeForm();MENU=buildMenu();renderTabs();render()}).catch(fail);
+    return;
+  }
+  var ser=document.getElementById("fs").value==="__new"?$v("fns"):document.getElementById("fs").value,g=$v("fg")||"Other";
+  if(!n||!ser||!it.length){err.textContent="Enter the drink name, the series and at least one ingredient.";return}
   var rec={id:editId||("r"+Date.now().toString(36)),s:ser,g:g,n:n,sub:sub,it:it},list=CUSTOM.recipes.slice(),k=-1;
   list.forEach(function(x,i){if(x.id===rec.id)k=i});
   if(k>-1)list[k]=rec;else list.push(rec);
-  var b=document.getElementById("fsave");b.disabled=true;b.textContent="Saving…";
-  putCustom(list).then(function(){
+  b.disabled=true;b.textContent="Saving…";
+  putCustom(list,CUSTOM.over).then(function(){
     CUSTOM.recipes=list;MENU=buildMenu();
     var s=MENU.filter(function(x){return x.label.toLowerCase()===ser.toLowerCase()})[0];
     if(s)cur=s.id;term="";document.getElementById("q").value="";
     closeForm();renderTabs();render();
-  }).catch(function(){b.disabled=false;b.textContent="Save recipe";document.getElementById("ferr").textContent="Could not save. Check the connection and try again."});
+  }).catch(fail);
+}
+function revertRecipe(okey){
+  if(!confirm("Restore the original recipe? Your changes to it will be lost."))return;
+  var over=JSON.parse(JSON.stringify(CUSTOM.over||{}));delete over[okey];
+  putCustom(CUSTOM.recipes,over).then(function(){CUSTOM.over=over;refresh()}).catch(function(){alert("Could not restore. Try again.")});
 }
 function delRecipe(id){
   var r=CUSTOM.recipes.filter(function(x){return x.id===id})[0];
   if(!r||!confirm('Delete the recipe for "'+r.n+'"?'))return;
   var list=CUSTOM.recipes.filter(function(x){return x.id!==id});
-  putCustom(list).then(function(){CUSTOM.recipes=list;refresh()}).catch(function(){alert("Could not delete. Try again.")});
+  putCustom(list,CUSTOM.over).then(function(){CUSTOM.recipes=list;refresh()}).catch(function(){alert("Could not delete. Try again.")});
 }
 document.getElementById("newr").onclick=function(){openForm()};
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&!document.getElementById("mo"))loadCustom()});

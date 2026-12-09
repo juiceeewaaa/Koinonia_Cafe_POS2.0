@@ -54,6 +54,7 @@ async function applySales() {
     const sg = want === 's' ? 1 : -1, day = new Date(o.ts + 288e5).toISOString().slice(0, 10);   // +8h = Philippine date
     const use = (i, q) => { inc['data.on.' + i] = (inc['data.on.' + i] || 0) - sg * q; inc['data.useDay.' + day + '.' + i] = (inc['data.useDay.' + day + '.' + i] || 0) + sg * q; };
     for (const it of o.items || []) {
+      for (const a of it.ao || []) if (a && a.i && +a.q > 0) use(a.i, +a.q * it.q);   // add-ons use stock even when the drink has no recipe
       const r = it.id && cost.rec && cost.rec[it.id + '|' + it.z];
       if (!r) continue;                                                        // no recipe yet: skip
       for (const l of r.lines) use(l.i, (+l.q || 0) * it.q);

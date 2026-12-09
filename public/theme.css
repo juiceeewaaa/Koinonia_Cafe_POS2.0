@@ -53,39 +53,49 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gd);outline-offs
 :root:root:root .dsh{--dbg:rgba(255,255,255,.03);--ink:#f5efe6;--ink-on:#09090b;--cd:rgba(255,255,255,.06);--ln:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.08)}
 
 /* =====================================================================
-   DRINK CARDS (POS Order tab + Costing menu share .it)
-   Expected POS markup:
-   <div class="it [single] [has] [so]" data-id="m1">
-     <b>Name</b>
-     <span class="price">₱99.00</span>
-     <span class="cnt">×2</span>                 (only when qty > 0, add class "has")
-     <div class="sz"><button>16oz</button>…</div>   (two-size drinks; omit for single size)
-   </div>
+   DRINK CARDS
+   .it        = dark card (Costing menu, also the base for the POS)
+   #grid .it  = POS card: light, compact, "levitating"
+   POS markup: <div class="it [has] [so]"><b>Name</b><span class="cnt">×2</span>
+               <div class="sz"><button>16oz ₱99.00</button>…</div></div>
    ===================================================================== */
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));grid-auto-rows:1fr;align-items:stretch;align-content:start;gap:10px;padding:12px}
-.it{position:relative;display:flex;flex-direction:column;gap:8px;min-height:0;padding:12px;background:#141417 !important;border:1px solid var(--bd) !important;border-radius:14px !important;color:var(--tx);text-align:left;transition:border-color .15s,transform .08s,background .15s;-webkit-tap-highlight-color:transparent}
-.it:hover{border-color:rgba(255,193,94,.6) !important}
-.it.single{cursor:pointer}
-.it.single:active,button.it:active{transform:scale(.97);background:#1d1d22 !important;border-color:var(--gd) !important}
-/* name: always two lines tall, so every card in a row matches */
+.it{position:relative;display:flex;flex-direction:column;gap:8px;min-height:0;padding:12px;background:#141417;border:1px solid var(--bd);border-radius:14px;color:var(--tx);text-align:left;transition:border-color .15s,transform .08s,background .15s;-webkit-tap-highlight-color:transparent}
+.it:hover{border-color:rgba(255,193,94,.6)}
+button.it:active{transform:scale(.97);background:#1d1d22;border-color:var(--gd)}
 .it b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;min-height:2.5em;font-size:15px;font-weight:700;line-height:1.25}
 .it .price{font-size:17px;font-weight:700;color:var(--gd)}
-/* "×2" badge: how many of this drink are in the order */
-.it .cnt{position:absolute;top:8px;right:8px;display:none;min-width:30px;height:26px;padding:0 8px;align-items:center;justify-content:center;border-radius:13px;background:var(--mr);color:#fff;font-size:13px;font-weight:800}
-.it.has{border-color:var(--mr) !important}
+.it .cnt{position:absolute;top:10px;right:10px;z-index:1;display:none;min-width:30px;height:26px;padding:0 8px;align-items:center;justify-content:center;border-radius:13px;background:var(--mr);color:#fff;font-size:13px;font-weight:800;pointer-events:none}
 .it.has .cnt{display:inline-flex}
 .it.has b{padding-right:36px}
-/* size buttons: pinned to the bottom of the card */
 .it .sz{display:flex;gap:8px;margin-top:auto}
-.it .sz button{flex:1;min-height:44px;padding:0 4px;background:rgba(224,49,49,.14);border:1px solid rgba(224,49,49,.7);border-radius:10px;font-size:14px;font-weight:700;color:var(--tx)}
-.it .sz button:active,.it .sz button.fl{background:var(--mr);transform:scale(.97)}
-/* low-stock / sold-out: light card, still tappable */
-.it.so{background:#f5efe6 !important;border-color:#e6d9c3 !important}
-.it.so b,.it.so .price{color:#3a0a0a}
-.it.so .sz button{background:#fff;border-color:#d9c9b0;color:#3a0a0a}
-.it.so .sz button:active{background:var(--gd);color:#1a1204}
+.it .sz button{flex:1;min-height:44px;padding:0 6px;border-radius:10px;font-size:14px;font-weight:700;color:var(--tx);background:rgba(224,49,49,.14);border:1px solid rgba(224,49,49,.7)}
+.it img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px}   /* optional drink photo */
+
+/* ---------- POS grid: rows hug their cards (no stretching) ---------- */
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));grid-auto-rows:max-content;align-content:start;align-items:stretch;gap:14px;padding:14px}
+#grid .it{gap:10px;padding:14px;background:#fbf3e8;color:#2a1208;border:1px solid #efdfc8;border-radius:18px;cursor:pointer;
+  box-shadow:0 6px 14px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.7);
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,border-color .2s}
+#grid .it b{color:#2a1208}
+#grid .it .price{color:#c42323}
+#grid .it:hover{transform:translateY(-2px);border-color:var(--gd)}
+#grid .it:active{transform:translateY(0) scale(.98)}
+/* size / add buttons: brand-red pills */
+#grid .it .sz button{position:static;min-height:48px;line-height:1.2;color:#fff;border:0;border-radius:999px;background:linear-gradient(135deg,#e03131,#b30f0f);box-shadow:0 4px 10px rgba(224,49,49,.35)}
+#grid .it .sz button:active{filter:brightness(1.15);transform:scale(.97)}
+/* single-size drink: the whole card is the tap target */
+#grid .it .sz button:only-child::after{content:"";position:absolute;inset:0;border-radius:18px}
+/* in the order: floats slightly. Just tapped: floats higher with a gold glow (class set by ui.js) */
+#grid .it.has{transform:translateY(-3px);border-color:var(--mr);box-shadow:0 12px 22px rgba(0,0,0,.5),0 0 0 2px var(--mr)}
+#grid .it.lift{transform:translateY(-7px) scale(1.03);border-color:var(--gd);box-shadow:0 20px 34px rgba(0,0,0,.6),0 0 0 2px var(--gd),0 0 26px rgba(255,193,94,.4);animation:levitate .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes levitate{from{transform:translateY(0) scale(.97)}60%{transform:translateY(-10px) scale(1.04)}to{transform:translateY(-7px) scale(1.03)}}
+/* low stock / sold out: dark, dashed, flat (stays tappable) */
+#grid .it.so{background:#1a1a1e;color:var(--tx);border:1px dashed rgba(255,193,94,.6);box-shadow:none}
+#grid .it.so b{color:var(--tx)}
+#grid .it.so .sz button{background:transparent;color:var(--gd);border:2px solid var(--gd);box-shadow:none}
 .sob{display:inline-block;align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(255,193,94,.15);color:var(--gd);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;letter-spacing:.3px;text-transform:uppercase}
-@media(max-width:700px){#grid{grid-template-columns:repeat(2,1fr);gap:8px;padding:8px}.it{padding:10px}}
+@media(max-width:700px){#grid{grid-template-columns:repeat(2,1fr);gap:10px;padding:10px}#grid .it{padding:12px}}
+@media(prefers-reduced-motion:reduce){#grid .it,#grid .it.lift{transition:none;animation:none}}
 
 /* ---------- Queue notes, flashing Queue button, low-stock banner ---------- */
 .nt{color:var(--gd);font-weight:700;font-size:14px;margin:2px 0 4px}
@@ -105,6 +115,33 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gd);outline-offs
 .cm-keep{background:var(--glass);color:var(--gd);border:2px solid var(--gd)}
 .cm-go{background:var(--danger);color:#fff;border:2px solid var(--danger)}
 .cm-actions button:focus-visible{outline:3px solid var(--gd);outline-offset:2px}
+
+/* =====================================================================
+   ORDER TAB (pos.html): light peach layout, scoped to #pos only
+   ===================================================================== */
+#pos{--bg:#fdebdc;--sf:#fff;--tx:#2a1208;--bd:#f0dcc8;--mu:#6b4a35;--mr:#b3201f;--gd:#a8650a;--on:#fff;gap:20px;padding:20px;background:#fdebdc;color:#2a1208}
+#pos #sbar{padding:0 8px 4px}
+#pos #sq{width:100%;min-height:48px;padding:0 20px;border-radius:999px;border:2px solid #e3c4a6;background:#fff;color:#2a1208}
+#pos #ttl{margin:8px 8px 0;font-size:30px;line-height:1.2}
+#pos #tabs{padding:10px 8px}
+#pos .tab{background:#fff !important;color:#2a1208 !important;border:2px solid #e3c4a6 !important;border-radius:999px}
+#pos .tab.on{background:#b3201f !important;border-color:#b3201f !important;color:#fff !important}
+#pos .chip{background:#fff;color:#2a1208;border:2px solid #e3c4a6;border-radius:999px}
+#pos .chip.on{background:#b3201f;border-color:#b3201f;color:#fff}
+#pos input,#pos select{background:#fff;color:#2a1208;border-color:#e3c4a6}
+#pos .btn.alt{background:#fff !important;color:#b3201f !important;border:2px solid #b3201f !important}
+#pos .q{width:40px;height:40px}
+#pos #cart{background:#fff;border:0;border-radius:22px;box-shadow:0 8px 22px rgba(80,40,10,.14);overflow:hidden}
+#pos #ctt{margin:0;padding:18px 18px 0;font-size:22px}
+#pos #cx{margin:10px 10px 0}
+#pos #grid .it{background:#fff}
+#pos #grid .it .tag{color:#6b4a35;font-size:13px;font-weight:600}
+#pos #grid .it .price{color:#b3201f}
+#pos #grid .it.so{background:#f6efe8;border:2px dashed #c9a36a;box-shadow:none}
+#pos #grid .it.so b{color:#6b4a35}
+#pos #grid .it.so .sz button{background:#fff;color:#b3201f;border:2px solid #b3201f;box-shadow:none}
+#pos .sob{background:#f6d9a8;color:#6b3d00}
+@media(max-width:700px){#pos{padding:8px;gap:0}#pos #cart{border-radius:0}#pos #ttl{font-size:24px}}
 
 /* ---------- Printing stays plain ---------- */
 @media print{

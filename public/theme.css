@@ -129,6 +129,7 @@ button.it:active{transform:scale(.97);background:#1d1d22;border-color:var(--gd)}
 #pos .chip{background:#fff;color:#2a1208;border:2px solid #e3c4a6;border-radius:999px}
 #pos .chip.on{background:#b3201f;border-color:#b3201f;color:#fff}
 #pos input,#pos select{background:#fff;color:#2a1208;border-color:#e3c4a6}
+#pos .btn{border-radius:999px}
 #pos .btn.alt{background:#fff !important;color:#b3201f !important;border:2px solid #b3201f !important}
 #pos .q{width:40px;height:40px}
 #pos #cart{background:#fff;border:0;border-radius:22px;box-shadow:0 8px 22px rgba(80,40,10,.14);overflow:hidden}

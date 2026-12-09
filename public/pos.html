@@ -425,7 +425,7 @@ window.adminToast=toast;
 // Roles, shifts, queue, dashboard
 let me=null,dr=1;
 const allowed=()=>me.r=="owner"?["dash","pos","que","rcp","inv","rep","adm"]:["pos","que","rcp","inv"];
-function go(v){if(!allowed().includes(v))v=allowed()[0];document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==v));document.querySelectorAll(".nb[data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v==v));if(v=="rep")rep();if(v=="adm")adm();if(v=="dash")dash();if(v=="que"){que();window.qClear&&qClear()}if(v=="rcp"){const f=document.querySelector("#rcp iframe");if(!f.getAttribute("src"))f.src="/recipes.html"}if(v=="inv")document.querySelector("#inv iframe").src="/inventory.html"+(me&&me.r=="owner"?"?o=1":"")}
+function go(v){if(!allowed().includes(v))v=allowed()[0];document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==v));document.querySelectorAll(".nb[data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v==v));if(v=="rep")rep();if(v=="adm")adm();if(v=="dash")dash();if(v=="que"){que();window.qClear&&qClear()}if(v=="rcp"){const f=document.querySelector("#rcp iframe");{const u="/recipes.html"+(me&&me.r=="owner"?"?o=1":"");if(f.getAttribute("src")!=u)f.src=u}}if(v=="inv")document.querySelector("#inv iframe").src="/inventory.html"+(me&&me.r=="owner"?"?o=1":"")}
 function shBtn(){$("#sh").textContent=S.shift?"Close shift":"Open shift"}
 let lu=null,lb="",lk=false;
 const lgG=()=>{const h=new Date().getHours();return h<12?"Good morning":h<18?"Good afternoon":"Good evening"},lgI=s=>esc((String(s.n||"").trim().charAt(0)||"?").toUpperCase());
@@ -516,7 +516,7 @@ document.getElementById("nts").onclick=function(){l.nt=i.value.trim();close();dr
 /* recipe popup on queue cards */
 document.getElementById("qb").addEventListener("click",function(e){var b=e.target.closest(".rb");if(!b)return;var a=b.getAttribute("data-r").split("|"),h=window.recipeFor?recipeFor(a[0],a[1],a[2]):"";
 modal('<h2 style="margin-top:0">'+esc(a[3])+' · '+esc(a[1])+'</h2>'+(h||'<p>No costed recipe saved for this drink yet.</p>')+'<button class="btn" id="rgo">Open Recipes tab</button><button class="btn alt" id="rcl">Close</button>');
-document.getElementById("rcl").onclick=close;document.getElementById("rgo").onclick=function(){close();go("rcp");var f=document.querySelector("#rcp iframe");f.src="/recipes.html#"+encodeURIComponent(a[3])}});
+document.getElementById("rcl").onclick=close;document.getElementById("rgo").onclick=function(){close();go("rcp");var f=document.querySelector("#rcp iframe");f.src="/recipes.html"+(me&&me.r=="owner"?"?o=1":"")+"#"+encodeURIComponent(a[3])}});
 /* new-order sound + flashing Queue button */
 var seen={},init=false,sndOn=localStorage.getItem("koi_snd")!=="0",ctx=null,AC=window.AudioContext||window.webkitAudioContext;
 document.addEventListener("click",function(){try{ctx=ctx||new AC();if(ctx.state==="suspended")ctx.resume()}catch(e){}});

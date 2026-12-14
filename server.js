@@ -3,6 +3,7 @@ const path = require('path');
 const express = require('express');
 const { MongoClient } = require('mongodb');
 const { migrateCost, MIG } = require('./migrate');
+const { moveSnackRecipes, recipeFor } = require('./snacks');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -47,6 +48,7 @@ async function applySales() {
   const applied = (invD && invD.data && invD.data.applied) || {};
   const espresso = (cost.ing || []).find(x => /espresso/i.test(x.n));
   const inc = {}, set = {}, log = [];
+  moveSnackRecipes(pos.menu, cost.rec);
   for (const o of pos.orders || []) {
     const id = String(o.ts), was = applied[id], want = o.v ? 'v' : 's';
     if (was === want) continue;
@@ -55,7 +57,7 @@ async function applySales() {
     const use = (i, q) => { inc['data.on.' + i] = (inc['data.on.' + i] || 0) - sg * q; inc['data.useDay.' + day + '.' + i] = (inc['data.useDay.' + day + '.' + i] || 0) + sg * q; };
     for (const it of o.items || []) {
       for (const a of it.ao || []) if (a && a.i && +a.q > 0) use(a.i, +a.q * it.q);   // add-ons use stock even when the drink has no recipe
-      const r = it.id && cost.rec && cost.rec[it.id + '|' + it.z];
+      const r = it.id && recipeFor(pos.menu, cost.rec, it);
       if (!r) continue;                                                        // no recipe yet: skip
       for (const l of r.lines) use(l.i, (+l.q || 0) * it.q);
       if (it.x && espresso) use(espresso.id, SHOT_G * it.q);
@@ -234,6 +236,10 @@ app.post('/api/ing/delete', async (req, res) => {
 app.get('/api/:key', keyGuard, async (req, res) => {
   try {
     const doc = await col.findOne({ key: req.params.key });
+    if (doc && req.params.key === 'cost' && doc.data) {   // snack recipes follow the snack to its single price
+      const p = await col.findOne({ key: 'pos' });
+      moveSnackRecipes(p && p.data && p.data.menu, doc.data.rec);
+    }
     res.type('application/json').send(doc ? JSON.stringify(doc.data) : 'null');
   } catch (e) {
     console.error(e);

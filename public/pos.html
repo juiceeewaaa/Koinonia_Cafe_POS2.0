@@ -224,36 +224,37 @@ window.addEventListener("koinonia-sync",e=>{
 if(S.mv!==4){S.menu=[...MENU(),...S.menu.filter(m=>String(m.id).length>8)];S.mv=4;save()}
 if(!S.addSnacks){S.menu.push(...SNACKS().filter(m=>!S.menu.some(x=>x.id==m.id)));S.addSnacks=1;save()}
 if(!S.addLychee){if(!S.menu.some(m=>m.id=="m43"))S.menu.push(...M("Soda Drinks",89,SD,[[43,"Lychee"]]));S.addLychee=1;save()}
+const fixSnacks=()=>{let ch=false;S.menu.forEach(m=>{if(m.c=="Snacks"&&!m.sn){m.sn=1;m.nx=1;m.z=["Regular"];m.t="";ch=true}});if(ch)save()};fixSnacks();
 if(!S.prn)S.prn={m:"browser",cols:48,cut:true};if(!S.ao)S.ao=[];
 let cat=S.menu[0].c,cart=[],o={t:"Iced",s:"12oz",x:false},dc=false,ty="Dine-in",unlocked=false;
 $("#lg").src=LOGO;
 const cats=()=>[...new Set(S.menu.map(m=>m.c))];
 const ms=()=>S.menu.filter(m=>m.c==cat),tf=()=>{const t=[...new Set(ms().map(m=>m.t||""))];return t.length==1?t[0]:""},szs=m=>m.z||["12oz","16oz"],pz=(m,z,x)=>m.p+(m.z?0:(z=="16oz"?+S.set.s16:0))+(x&&!m.nx?+S.set.shot:0);
-function tabs(){if(cat!="__ao"&&!cats().includes(cat))cat=cats()[0];$("#tabs").innerHTML=cats().map(c=>`<button class="tab ${c==cat?"on":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("")+`<button class="tab ${cat=="__ao"?"on":""}" data-c="__ao">+ Add-ons</button>`;if(cat=="__ao"){aoView();return}
+function tabs(){fixSnacks();if(cat!="__ao"&&!cats().includes(cat))cat=cats()[0];$("#tabs").innerHTML=cats().map(c=>`<button class="tab ${c==cat?"on":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("")+`<button class="tab ${cat=="__ao"?"on":""}" data-c="__ao">+ Add-ons</button>`;if(cat=="__ao"){aoView();return}
 $("#opts").innerHTML=ms().every(m=>m.sn)?"":(tf()?`<span class="chip on">${tf()} only</span>`:["Iced","Hot"].map(t=>`<button class="chip ${o.t==t?"on":""}" data-o="${t}">${t}</button>`).join(""))+(ms().every(m=>m.nx)?"":`<button class="chip ${o.x?"on":""}" data-o="x">${o.x?"✓ ":"+ "}Extra shot (+${P(S.set.shot)})</button>`)+`<span style="color:var(--mu);font-size:13px">${ms().every(m=>m.z)?"Tap a size to add it to the order":"Tap 12oz or 16oz on a drink to add it"}</span>`;
-$("#grid").innerHTML=ms().map(m=>`<div class="it${window.flag&&flag(m)?" so":""}"><b>${esc(m.n)}</b><div class="sz">${szs(m).map(z=>`<button data-id="${m.id}" data-s="${z}">${z}<br>${P(pz(m,z,o.x))}</button>`).join("")}</div></div>`).join("")}
+$("#grid").innerHTML=ms().map(m=>`<div class="it${window.flag&&flag(m)?" so":""}"><b>${esc(m.n)}</b><div class="sz">${szs(m).map(z=>`<button data-id="${m.id}" data-s="${z}">${m.sn?"":z+"<br>"}${P(pz(m,z,o.x))}</button>`).join("")}</div></div>`).join("")}
 $("#tabs").onclick=e=>{const c=e.target.dataset.c;if(c){cat=c;tabs()}};
 $("#opts").onclick=e=>{const k=e.target.dataset.o;if(!k)return;if(k=="Hot"||k=="Iced")o.t=k;if(k=="x")o.x=!o.x;tabs()};
 $("#grid").onclick=e=>{const ab=e.target.closest("button[data-ao]");if(ab){aoAdd(ab.dataset.ao);return}const b=e.target.closest("button[data-s]");if(!b)return;aoSel=null;const sz=b.dataset.s,m=S.menu.find(x=>x.id==b.dataset.id),t=m.sn?"":(m.t||o.t),xs=o.x&&!m.nx;
 const p=pz(m,sz,o.x),key=[m.id,t,sz,xs].join("|"),l=cart.find(x=>x.key==key&&!x.nt);
-l?l.q++:cart.push({key,id:m.id,z:sz,x:xs,c:m.c,n:m.n,d:m.sn?sz:`${t}, ${sz}${xs?", +shot":""}`,p,q:1});draw();b.classList.add("fl");setTimeout(()=>b.classList.remove("fl"),300)};
+l?l.q++:cart.push({key,id:m.id,z:sz,x:xs,c:m.c,n:m.n,d:m.sn?"":`${t}, ${sz}${xs?", +shot":""}`,p,q:1});draw();b.classList.add("fl");setTimeout(()=>b.classList.remove("fl"),300)};
 
 /* ---- Add-ons: extras the cashier adds to a drink (owner manages the list in Admin > Add-ons) ---- */
 let aoSel=null;
 const aoLine=()=>aoSel&&cart.includes(aoSel)?aoSel:(cart[cart.length-1]||null);
 const aoKey=l=>l.key.split("+")[0]+(l.ao&&l.ao.length?"+"+l.ao.map(x=>x.id).join(","):"");
-const aoText=l=>l.d0+(l.ao&&l.ao.length?" + "+l.ao.map(x=>x.n).join(", "):"");
+const aoText=l=>{const e=(l.ao||[]).map(x=>x.n).join(", ");return e?(l.d0?l.d0+" + ":"+ ")+e:l.d0};
 function aoView(){
 const cur=aoLine();
-$("#opts").innerHTML=cart.length?`<label style="display:flex;gap:8px;align-items:center;font-size:14px">Add to <select id="aot" style="max-width:62vw">${cart.map((l,k)=>`<option value="${k}" ${l==cur?"selected":""}>${esc(l.n)} (${esc(l.d)})${l.q>1?" ×"+l.q:""}</option>`).join("")}</select></label>`:`<span style="color:var(--mu);font-size:14px">Add a drink to the order first, then choose its add-ons here.</span>`;
+$("#opts").innerHTML=cart.length?`<label style="display:flex;gap:8px;align-items:center;font-size:14px">Add to <select id="aot" style="max-width:62vw">${cart.map((l,k)=>`<option value="${k}" ${l==cur?"selected":""}>${esc(l.n)}${l.d?` (${esc(l.d)})`:""}${l.q>1?" ×"+l.q:""}</option>`).join("")}</select></label>`:`<span style="color:var(--mu);font-size:14px">Add an item to the order first, then choose its add-ons here.</span>`;
 $("#grid").innerHTML=(S.ao||[]).length?S.ao.map(a=>`<div class="it"><b>${esc(a.n)}</b><div class="sz"><button data-ao="${a.id}">${+a.p>0?"+ "+P(+a.p):"Free"}</button></div></div>`).join(""):`<p style="color:var(--mu);padding:14px">No add-ons yet. The owner can add them in Admin &gt; Add-ons.</p>`}
 $("#opts").onchange=e=>{if(e.target.id=="aot"){aoSel=cart[+e.target.value]||null}};
-function aoAdd(id){const a=(S.ao||[]).find(x=>x.id==id),l=aoLine();if(!a)return;if(!l){alert("Add a drink to the order first.");return}
+function aoAdd(id){const a=(S.ao||[]).find(x=>x.id==id),l=aoLine();if(!a)return;if(!l){alert("Add an item to the order first.");return}
 let t=l;if(l.q>1){l.q--;t=Object.assign({},l,{q:1,ao:(l.ao||[]).map(x=>Object.assign({},x))});cart.splice(cart.indexOf(l)+1,0,t)}
-if(!t.d0)t.d0=t.d;t.ao=t.ao||[];t.ao.push({id:a.id,n:a.n,p:+a.p||0,i:a.i||"",q:+a.q||0});t.p+=+a.p||0;t.key=aoKey(t);t.d=aoText(t);aoSel=t;draw();aoView();toast("Added "+a.n)}
+if(t.d0==null)t.d0=t.d;t.ao=t.ao||[];t.ao.push({id:a.id,n:a.n,p:+a.p||0,i:a.i||"",q:+a.q||0});t.p+=+a.p||0;t.key=aoKey(t);t.d=aoText(t);aoSel=t;draw();aoView();toast("Added "+a.n)}
 function aoRem(k,j){const l=cart[k];if(!l||!l.ao||!l.ao[j])return;const x=l.ao.splice(j,1)[0];l.p-=+x.p||0;l.key=aoKey(l);l.d=aoText(l);draw();if(cat=="__ao")aoView()}
 const calc=()=>{const sub=cart.reduce((a,l)=>a+l.p*l.q,0),d=Math.min(sub,(dc?Math.round(sub*S.set.pwd)/100:0)+(window.RD&&cart.length?Math.min.apply(null,cart.map(l=>l.p)):0)),total=sub-d;return{sub,d,total,vat:S.set.vat?Math.round(total/1.12*0.12*100)/100:0}};
-function draw(){const c=calc();$("#lines").innerHTML=cart.length?cart.map((l,k)=>`<div class="ln"><div><b>${esc(l.n)}</b><small>${esc(l.d)} · ${P(l.p)}</small>${(l.ao||[]).map((x,j)=>`<button class="chip" data-k="${k}" data-a="rao" data-j="${j}" style="margin:3px 4px 0 0;padding:2px 9px">${esc(x.n)} ✕</button>`).join("")}${l.nt?`<small style="color:var(--gd)">📝 ${esc(l.nt)}</small>`:""}<button class="chip" data-k="${k}" data-a="note" style="margin-top:4px;padding:3px 10px">✎ Note</button></div><button class="q" data-k="${k}" data-a="-">−</button><b>${l.q}</b><button class="q" data-k="${k}" data-a="+">+</button></div>`).join(""):`<p style="color:var(--mu)">No items yet. Tap a drink to add it.</p>`;
+function draw(){const c=calc();$("#lines").innerHTML=cart.length?cart.map((l,k)=>`<div class="ln"><div><b>${esc(l.n)}</b><small>${l.d?esc(l.d)+" · ":""}${P(l.p)}</small>${(l.ao||[]).map((x,j)=>`<button class="chip" data-k="${k}" data-a="rao" data-j="${j}" style="margin:3px 4px 0 0;padding:2px 9px">${esc(x.n)} ✕</button>`).join("")}${l.nt?`<small style="color:var(--gd)">📝 ${esc(l.nt)}</small>`:""}<button class="chip" data-k="${k}" data-a="note" style="margin-top:4px;padding:3px 10px">✎ Note</button></div><button class="q" data-k="${k}" data-a="-">−</button><b>${l.q}</b><button class="q" data-k="${k}" data-a="+">+</button></div>`).join(""):`<p style="color:var(--mu)">No items yet. Tap an item to add it.</p>`;
 $("#st").textContent=P(c.sub);$("#dl").textContent=dc?`PWD/Senior ${S.set.pwd}%`:(window.RD?"Free drink (stamps)":"Discount");$("#dv").textContent=c.d?"−"+P(c.d):P(0);$("#tt").textContent=P(c.total);const nq=cart.reduce((a,l)=>a+l.q,0);$("#cb").textContent=nq?`View order · ${nq} item${nq>1?"s":""} · ${P(c.total)}`:"No items yet";
 $("#ctl").innerHTML=["Dine-in","Takeout","Delivery"].map(t=>`<button class="chip ${ty==t?"on":""}" data-t="${t}">${t}</button>`).join("")+`<button class="chip ${dc?"on":""}" data-d="1">PWD/Senior</button>`}
 $("#lines").onclick=e=>{const k=e.target.dataset.k;if(k==null)return;if(e.target.dataset.a=="note"){window.noteFor&&noteFor(+k);return}if(e.target.dataset.a=="rao"){aoRem(+k,+e.target.dataset.j);return}e.target.dataset.a=="+"?cart[k].q++:cart[k].q--;cart=cart.filter(l=>l.q>0);draw()};
@@ -270,7 +271,7 @@ const upd=()=>{const t=+$("#tn").value||0;$("#ch").textContent=P(Math.max(0,t-c.
 $("#mb").onclick=e=>{const d=e.target.dataset;if(d.m){pm=d.m;document.querySelectorAll(".pm").forEach(b=>b.classList.toggle("on",b==e.target));$("#rf").style.display=pm=="Cash"?"none":"block";if(pm!="Cash")$("#tn").value=c.total;upd()}if(d.v){$("#tn").value=d.v;upd()}};
 $("#ok").onclick=()=>{const t=+$("#tn").value||0;if(t<c.total-0.001){alert("Amount received is less than the total.");return}
 const dt=new Date(),dd=today();if(S.seq.d!=dd)S.seq={d:dd,n:0};S.seq.n++;
-const ord={no:String(S.seq.n).padStart(3,"0"),d:dd,t:dt.toLocaleTimeString("en-PH",{hour:"2-digit",minute:"2-digit"}),items:cart.map(l=>({n:l.n+" ("+l.d+")",b:l.n,c:l.c,q:l.q,p:l.p,id:l.id,z:l.z,x:!!l.x,nt:l.nt||"",ao:(l.ao||[]).map(x=>({n:x.n,p:x.p,i:x.i||"",q:+x.q||0}))})),sub:c.sub,disc:c.d,total:c.total,vat:c.vat,m:pm,ref:pm=="Cash"?"":$("#rn").value,paid:t,chg:Math.max(0,t-c.total),ty,cn:$("#cn").value.trim(),v:false,st:"new",ts:Date.now(),by:me?me.n:"",sh:S.shift?S.shift.id:0};
+const ord={no:String(S.seq.n).padStart(3,"0"),d:dd,t:dt.toLocaleTimeString("en-PH",{hour:"2-digit",minute:"2-digit"}),items:cart.map(l=>({n:l.d?l.n+" ("+l.d+")":l.n,b:l.n,c:l.c,q:l.q,p:l.p,id:l.id,z:l.z,x:!!l.x,nt:l.nt||"",ao:(l.ao||[]).map(x=>({n:x.n,p:x.p,i:x.i||"",q:+x.q||0}))})),sub:c.sub,disc:c.d,total:c.total,vat:c.vat,m:pm,ref:pm=="Cash"?"":$("#rn").value,paid:t,chg:Math.max(0,t-c.total),ty,cn:$("#cn").value.trim(),v:false,st:"new",ts:Date.now(),by:me?me.n:"",sh:S.shift?S.shift.id:0};
 if(window.loyDone)loyDone(ord);S.orders.push(ord);save();window.invRefresh&&setTimeout(window.invRefresh,2500);if(pm=="Cash"&&S.prn.dr!==false)kickDrawer();cart=[];dc=false;$("#cn").value="";$("#cart").classList.remove("open");draw();que();showRc(ord)}};
 function rcHTML(r){const L=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
 return`<div class="rc"><img src="${LOGO}" alt=""><div style="text-align:center"><b>${esc(S.set.name)}</b><br>${esc(S.set.addr)}</div><hr>${L("Order #"+r.no,r.ty)}${r.cn?L("Name",esc(r.cn)):""}${L(r.d,r.t)}<hr>${r.items.map(i=>`<div>${esc(i.n)}</div>`+L(`&nbsp;&nbsp;${i.q} x ${P(i.p)}`,P(i.q*i.p))).join("")}<hr>${L("Subtotal",P(r.sub))}${r.disc?L("PWD/Senior disc.","−"+P(r.disc)):""}<b>${L("TOTAL",P(r.total))}</b>${r.vat?L("VAT incl. (12%)",P(r.vat)):""}${L("Paid ("+r.m+")",P(r.paid))}${L("Change",P(r.chg))}${r.ref?L("Ref",esc(r.ref)):""}<hr><div style="text-align:center">Thank you! See you again.<br>This is not an official receipt.</div></div>`}
@@ -397,7 +398,7 @@ ${names.length>1?`<div class="cd sc"><table><tr><th>Staff</th><th class="r">Orde
 $("#sd").onchange=e=>{sdt=e.target.value||today();act()};$("#sf").onchange=e=>{sst=e.target.value;act()}};
 function addm(){modal(`<h2 style="margin-top:0">Add item</h2>${fld("Item name","",`<input id="nn" maxlength="40" placeholder="e.g. Spanish Latte">`)}${fld("Category","",`<select id="nc">${cats().map(c=>`<option>${esc(c)}</option>`).join("")}<option value="__new">+ New category</option></select>`)}<div id="nw" style="display:none">${fld("New category name","",`<input id="nk" maxlength="30" placeholder="e.g. Pastries">`)}</div>${fld("Price","",`<div class="ig"><b>₱</b><input id="np" type="number" inputmode="decimal"></div>`)}<p class="warn" id="ne"></p><button class="btn" id="ny">Add to menu</button><button class="btn alt" id="nx">Cancel</button>`);
 $("#nc").onchange=e=>{$("#nw").style.display=e.target.value=="__new"?"":"none"};$("#nx").onclick=()=>close();$("#nn").focus();
-$("#ny").onclick=()=>{const n=$("#nn").value.trim(),pr=parseFloat($("#np").value),k=$("#nc").value=="__new"?$("#nk").value.trim():$("#nc").value;if(!n||!k||isNaN(pr)||pr<0){$("#ne").textContent="Enter the item name, category and price.";return}S.menu.push({id:"m"+Date.now(),n,c:k,p:pr});mo[k]=true;cat=k;save();close();tabs();adm();toast("Added "+n)}}
+$("#ny").onclick=()=>{const n=$("#nn").value.trim(),pr=parseFloat($("#np").value),k=$("#nc").value=="__new"?$("#nk").value.trim():$("#nc").value;if(!n||!k||isNaN(pr)||pr<0){$("#ne").textContent="Enter the item name, category and price.";return}S.menu.push(Object.assign({id:"m"+Date.now(),n,c:k,p:pr},k=="Snacks"?{z:["Regular"],t:"",sn:1,nx:1}:{}));mo[k]=true;cat=k;save();close();tabs();adm();toast("Added "+n)}}
 A.oninput=e=>{if(e.target.id=="mq"){mq=e.target.value;ml()}};
 A.addEventListener("toggle",e=>{const c=e.target.dataset&&e.target.dataset.c;if(c!=null)mo[c]=e.target.open},true);
 A.onchange=e=>{const t=e.target,d=t.dataset;
@@ -406,7 +407,7 @@ if(d.rc!=null){const v=t.value.trim();if(v&&v!=d.rc){S.menu.forEach(m=>{if(m.c==
 if(d.p){S.prn[d.p]=d.p=="cols"?Math.max(24,Math.min(64,+t.value||48)):(d.p=="cut"||d.p=="dr")?t.checked:t.value;save();toast();return}
 if(d.s){S.set[d.s]=d.s=="vat"?t.checked:["s16","shot","pwd"].includes(d.s)?+t.value:t.value;save();draw();toast();return}
 if(d.st!=null){S.staff[d.st][d.f]=t.value;save();const weak=["1234","0000","1111"].includes(S.staff[d.st].pin)||S.staff.some((x,i)=>i!=d.st&&x.pin==S.staff[d.st].pin);d.f=="pin"&&weak?toast("Saved. This PIN is weak or already used.",1):toast();return}
-if(d.m){const m=S.menu.find(x=>x.id==d.m);if(!m)return;m[d.f]=d.f=="p"?+t.value:t.value;save();tabs();draw();if(d.f=="c")ml();toast()}};
+if(d.m){const m=S.menu.find(x=>x.id==d.m);if(!m)return;m[d.f]=d.f=="p"?+t.value:t.value;if(d.f=="c"){if(t.value=="Snacks"&&!m.sn){m.sn=1;m.nx=1;m.z=["Regular"];m.t=""}else if(t.value!="Snacks"&&m.sn){delete m.sn;delete m.nx;delete m.z;delete m.t}}save();tabs();draw();if(d.f=="c")ml();toast()}};
 A.onclick=e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
 if(d.at){at=d.at;adm();return}
 if(d.a=="addao"){const n=(prompt("Add-on name? (for example: Oat milk)")||"").trim();if(!n)return;const pr=parseFloat(prompt("Price in pesos? (0 if free)","0"));if(!(pr>=0))return;(S.ao=S.ao||[]).push({id:"a"+Date.now().toString(36),n:n.slice(0,40),p:pr,i:"",q:0});save();aol();toast("Added "+n);return}
@@ -538,6 +539,21 @@ document.getElementById("clr").addEventListener("click",function(){window.RD=fal
 window.loyDone=function(o){window._own=window._own||{};window._own[o.ts]=1;var p=loyPhone();if(!p)return;S.loy=S.loy||{};
 var m=S.loy[p]||(S.loy[p]={n:"",st:0,t:0}),n=o.items.reduce(function(a,i){return a+i.q},0);
 if(window.RD){m.st=Math.max(0,m.st-LN);n=Math.max(0,n-1)}m.st+=n;if(!m.n&&o.cn)m.n=o.cn;m.t=Date.now();o.ph=p;o.lr=window.RD?1:0;window.RD=false;document.getElementById("ph").value=""};
+})();
+</script>
+<script>
+(function(){
+function addSnack(){modal(`<h2 style="margin-top:0">Add snack</h2>${fld("Snack name","",`<input id="snn" maxlength="40" placeholder="e.g. Siomai">`)}${fld("Price","",`<div class="ig"><b>₱</b><input id="snp" type="number" inputmode="decimal"></div>`)}<p class="warn" id="sne"></p><button class="btn" id="sny">Add snack</button><button class="btn alt" id="snx">Cancel</button>`);
+$("#snx").onclick=()=>close();$("#snn").focus();
+$("#sny").onclick=()=>{const n=$("#snn").value.trim(),pr=parseFloat($("#snp").value);
+if(!n||isNaN(pr)||pr<0){$("#sne").textContent="Enter the snack name and price.";return}
+if(S.menu.some(m=>m.c=="Snacks"&&String(m.n).toLowerCase()==n.toLowerCase())){$("#sne").textContent="A snack with that name already exists.";return}
+S.menu.push({id:"m"+Date.now(),n,c:"Snacks",p:pr,z:["Regular"],t:"",sn:1,nx:1});save();close();tabs();toast("Added "+n)}}
+function snackBar(){if(cat!="Snacks"||(typeof sq!="undefined"&&sq))return;var o2=document.getElementById("opts");if(!o2)return;
+o2.insertAdjacentHTML("beforeend",'<span style="color:var(--mu);font-size:13px">Tap a snack to add it to the order. No drink needed.</span>'+'<button class="chip on" data-addsnack="1">+ Add snack</button>')}
+document.getElementById("opts").addEventListener("click",function(e){if(e.target.closest("[data-addsnack]"))addSnack()});
+var _ts=tabs;tabs=function(){_ts();snackBar()};
+tabs();
 })();
 </script>
 </body></html>

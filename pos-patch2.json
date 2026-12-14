@@ -1,0 +1,23 @@
+[
+ {
+  "name": "convert existing snacks to real snacks",
+  "old": "S.addLychee=1;save()}",
+  "new": "S.addLychee=1;save()}\nif(!S.snackFix){S.menu.forEach(m=>{if(m.c==\"Snacks\"&&!m.sn){m.sn=1;m.nx=1;m.z=[\"Regular\"];m.t=\"\"}});S.snackFix=1;save()}"
+ },
+ {
+  "name": "Admin > Menu: items added to Snacks become snacks",
+  "old": "S.menu.push({id:\"m\"+Date.now(),n,c:k,p:pr});mo[k]=true;",
+  "new": "S.menu.push(Object.assign({id:\"m\"+Date.now(),n,c:k,p:pr},k==\"Snacks\"?{z:[\"Regular\"],t:\"\",sn:1,nx:1}:{}));mo[k]=true;"
+ },
+ {
+  "name": "Admin > Menu: moving an item into or out of Snacks",
+  "old": "m[d.f]=d.f==\"p\"?+t.value:t.value;save();",
+  "new": "m[d.f]=d.f==\"p\"?+t.value:t.value;if(d.f==\"c\"){if(t.value==\"Snacks\"&&!m.sn){m.sn=1;m.nx=1;m.z=[\"Regular\"];m.t=\"\"}else if(t.value!=\"Snacks\"&&m.sn){delete m.sn;delete m.nx;delete m.z;delete m.t}}save();"
+ },
+ {
+  "name": "Add snack button (owner only)",
+  "old": "</body></html>",
+  "new": "<script>\n(function(){\nfunction addSnack(){modal(`<h2 style=\"margin-top:0\">Add snack</h2>${fld(\"Snack name\",\"\",`<input id=\"snn\" maxlength=\"40\" placeholder=\"e.g. Siomai\">`)}${fld(\"Price\",\"\",`<div class=\"ig\"><b>₱</b><input id=\"snp\" type=\"number\" inputmode=\"decimal\"></div>`)}<p class=\"warn\" id=\"sne\"></p><button class=\"btn\" id=\"sny\">Add snack</button><button class=\"btn alt\" id=\"snx\">Cancel</button>`);\n$(\"#snx\").onclick=()=>close();$(\"#snn\").focus();\n$(\"#sny\").onclick=()=>{const n=$(\"#snn\").value.trim(),pr=parseFloat($(\"#snp\").value);\nif(!n||isNaN(pr)||pr<0){$(\"#sne\").textContent=\"Enter the snack name and price.\";return}\nif(S.menu.some(m=>m.c==\"Snacks\"&&String(m.n).toLowerCase()==n.toLowerCase())){$(\"#sne\").textContent=\"A snack with that name already exists.\";return}\nS.menu.push({id:\"m\"+Date.now(),n,c:\"Snacks\",p:pr,z:[\"Regular\"],t:\"\",sn:1,nx:1});save();close();tabs();toast(\"Added \"+n)}}\nfunction snackBar(){if(cat!=\"Snacks\"||(typeof sq!=\"undefined\"&&sq))return;var o2=document.getElementById(\"opts\");if(!o2)return;\no2.insertAdjacentHTML(\"beforeend\",'<span style=\"color:var(--mu);font-size:13px\">Tap a snack to add it to the order. No drink needed.</span>'+(me&&me.r==\"owner\"?'<button class=\"chip on\" data-addsnack=\"1\">+ Add snack</button>':\"\"))}\ndocument.getElementById(\"opts\").addEventListener(\"click\",function(e){if(e.target.closest(\"[data-addsnack]\"))addSnack()});\nvar _ts=tabs;tabs=function(){_ts();snackBar()};\ntabs();\n})();\n</script>\n</body></html>",
+  "mark": "function addSnack(){modal("
+ }
+]

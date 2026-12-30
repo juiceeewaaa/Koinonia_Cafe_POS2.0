@@ -1,192 +1,77 @@
 (function () {
-  const KEY_MAP = {
-    'koinonia_pos_v1':  '/api/pos',
-    'koinonia_cost_v1': '/api/cost'
-  };
-  const cache = {};
+  const KEYS = { koinonia_pos_v1: '/api/pos', koinonia_cost_v1: '/api/cost' }, P = 'koinonia_pos_v1';
+  const ls = window.localStorage, get = ls.getItem.bind(ls), set = ls.setItem.bind(ls), cache = {};
+  let out = [], busy = false, failed = false;
+  try { out = JSON.parse(get('__k_out') || '[]'); } catch (_) {}
+  const keep = () => { try { set('__k_out', JSON.stringify(out)); } catch (_) { alert('Device storage is full. Do not close this page until orders are sent.'); } };
 
-  function syncGet(url) {
-    const xhr = new XMLHttpRequest();
-    xhr.open('GET', url, false);
-    try { xhr.send(null); } catch (e) { console.error('GET failed', url, e); return null; }
-    if (xhr.status !== 200) { console.error('GET', url, 'status', xhr.status); return null; }
-    const text = xhr.responseText;
-    if (text === 'null' || text === '') return null;
-    try { return JSON.stringify(JSON.parse(text)); }
-    catch (e) { console.error('bad JSON from', url, e); return null; }
+  function box(id, css, text) {
+    let el = document.getElementById(id);
+    if (!el) { el = document.createElement('div'); el.id = id; el.style.cssText = 'position:fixed;z-index:9999;color:#fff;font:15px sans-serif;text-align:center;' + css; document.documentElement.appendChild(el); }
+    el.textContent = text; el.hidden = !text; return el;
+  }
+  const note = () => box('koiq', 'left:8px;bottom:8px;padding:8px 12px;background:#b45309;border-radius:8px', out.length ? out.length + ' change(s) not yet saved to server' : '');
+
+  // show unsent orders even after a reload or refresh
+  function overlay(text) {
+    if (!out.length) return text;
+    const d = JSON.parse(text);
+    for (const { url, body } of out) {
+      if (url === '/api/order' && !d.orders.some(o => o.ts === body.order.ts)) d.orders.push(body.order);
+      if (url === '/api/order/update') { const o = d.orders.find(x => x.ts === body.ts); if (o) Object.assign(o, body); }
+    }
+    return JSON.stringify(d);
+  }
+  async function flush() {
+    if (busy) return; busy = true;
+    while (out.length) {
+      try {
+        const r = await fetch(out[0].url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(out[0].body), signal: AbortSignal.timeout(15000) });
+        if (r.status === 400 || r.status === 410) {   // can never succeed: set aside so later orders still send
+          set('__k_rejected', JSON.stringify([...JSON.parse(get('__k_rejected') || '[]'), out[0]]));
+          alert('The server rejected one change. Check the sales report.');
+        } else if (!r.ok) break;
+      } catch (_) { break; }
+      out.shift(); keep();
+    }
+    busy = false; note();
+  }
+  window.koiSend = (url, body) => { out.push({ url, body }); keep(); note(); flush(); };
+  window.koiPending = () => out.length;
+
+  for (const k in KEYS) {
+    const x = new XMLHttpRequest();
+    try { x.open('GET', KEYS[k], false); x.send(); if (x.status !== 200) throw 0; const d = JSON.parse(x.responseText); cache[k] = d ? (k === P ? overlay(JSON.stringify(d)) : JSON.stringify(d)) : null; }
+    catch (_) { failed = true; }
+  }
+  if (failed) {
+    const el = box('koifail', 'inset:0;background:#7f1d1d;padding:40vh 20px', 'Could not load your data. Nothing will be saved. Tap to retry.');
+    el.onclick = () => location.reload();
   }
 
-  function asyncPut(url, body, tries) {
-    tries = tries == null ? 4 : tries;
-    const xhr = new XMLHttpRequest();
-    xhr.open('PUT', url, true);
-    xhr.setRequestHeader('Content-Type', 'application/json');
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) { setTimeout(refresh, 500); return; }
-      console.error('PUT', url, 'failed status', xhr.status);
-      if (tries > 1) setTimeout(() => asyncPut(url, body, tries - 1), 1500);
-    };
-    xhr.onerror = () => {
-      console.error('PUT', url, 'network error');
-      if (tries > 1) setTimeout(() => asyncPut(url, body, tries - 1), 1500);
-    };
-    xhr.send(body);
-  }
-
-  Object.keys(KEY_MAP).forEach(k => { cache[k] = syncGet(KEY_MAP[k]); });
-
-  const ls = window.localStorage;
-  const realGet = ls.getItem.bind(ls);
-  const realSet = ls.setItem.bind(ls);
-
-  /* ---------- POS → /api/sales ---------- */
-  const posted = new Set();
-  const voided = new Set();
-  const pendingPost = new Set();
-  const pendingVoid = new Set();
-  try {
-    JSON.parse(realGet('__k_posted') || '[]').forEach(id => posted.add(id));
-    JSON.parse(realGet('__k_voided') || '[]').forEach(id => voided.add(id));
-  } catch (_) {}
-
-  const saveSet = (k, s) => {
-    try { realSet(k, JSON.stringify(Array.from(s).slice(-1000))); } catch (_) {}
-  };
-
-  function findMapping(nameAndSize, posState) {
-    const name = (nameAndSize || '').trim();
-    if (!name) return null;
-    const menu = (posState && posState.menu && posState.mv == 4) ? posState.menu : [];
-    for (const m of menu) {
-      const sizes = m.z || ['12oz', '16oz'];
-      for (const z of sizes) {
-        const forms = [
-          m.n + " (" + z + ")",
-          m.n + " (Iced " + z + ")",
-          m.n + " (Hot " + z + ")",
-          m.n + " " + z,
-          m.n + " (" + (m.t || "Iced") + " " + z + ")"
-        ];
-        if (forms.includes(name)) return { id: m.id, size: z };
-      }
-    }
-    const paren = name.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
-    if (paren) {
-      const baseName = paren[1].trim();
-      const inside = paren[2].trim();
-      const sizeMatch = inside.match(/(\d+oz)/i);
-      const size = sizeMatch ? sizeMatch[1].toLowerCase() : null;
-      const m = menu.find(m => m.n === baseName);
-      if (m && size) return { id: m.id, size };
-    }
-    return null;
-  }
-
-  function deriveLine(item, posState) {
-    if (item.id && item.size) {
-      return { id: item.id, size: item.size, qty: item.q || 1, n: item.n || '' };
-    }
-    const map = findMapping(item.n, posState);
-    if (!map) return null;
-    return { id: map.id, size: map.size, qty: item.q || 1, n: item.n || '' };
-  }
-
-  function syncPosOrders() {
-    let pos;
-    try { pos = JSON.parse(cache['koinonia_pos_v1'] || 'null'); } catch (_) { return; }
-    if (!pos || !Array.isArray(pos.orders)) return;
-
-    for (const order of pos.orders) {
-      if (!order || !order.id) continue;
-
-      if (order.v) {
-        if (posted.has(order.id) && !voided.has(order.id) && !pendingVoid.has(order.id)) {
-          pendingVoid.add(order.id);
-          fetch('/api/sales/void', {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ orderId: order.id })
-          }).then(r => {
-            pendingVoid.delete(order.id);
-            if (r.ok) { voided.add(order.id); saveSet('__k_voided', voided); }
-          }).catch(e => { pendingVoid.delete(order.id); console.error('void sync failed', e); });
-        }
-        continue;
-      }
-
-      if (posted.has(order.id) || pendingPost.has(order.id)) continue;
-
-      const lines = (order.items || []).map(it => deriveLine(it, pos)).filter(Boolean);
-      if (!lines.length) {
-        pendingPost.add(order.id); // don't retry forever on unmappable lines
-        setTimeout(() => { posted.add(order.id); pendingPost.delete(order.id); saveSet('__k_posted', posted); }, 0);
-        continue;
-      }
-
-      pendingPost.add(order.id);
-      fetch('/api/sales', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ orderId: order.id, at: order.at, lines })
-      }).then(r => {
-        pendingPost.delete(order.id);
-        if (r.ok) { posted.add(order.id); saveSet('__k_posted', posted); }
-      }).catch(e => { pendingPost.delete(order.id); console.error('sale sync failed', e); });
-    }
-  }
-
-  window.koinoniaDebug = function () {
-    const pos = JSON.parse(cache['koinonia_pos_v1'] || 'null');
-    console.log('pos.orders:', pos && pos.orders ? pos.orders.length : 0);
-    console.log('posted:', posted.size, 'voided:', voided.size,
-                'pendingPost:', pendingPost.size, 'pendingVoid:', pendingVoid.size);
-    if (pos && pos.orders) {
-      pos.orders.slice(-5).forEach(o => {
-        console.log(' ', o.id, 'void:' + !!o.v, 'posted:' + posted.has(o.id),
-                    (o.items || []).map(i => i.n).join(' | '));
-      });
-    }
-  };
-  /* ----------------------------------- */
-
-  ls.getItem = function (key) {
-    if (KEY_MAP[key]) return cache[key] ?? null;
-    return realGet(key);
-  };
-
-  ls.setItem = function (key, value) {
-    if (KEY_MAP[key]) {
-      cache[key] = value;
-      asyncPut(KEY_MAP[key], value);
-      if (key === 'koinonia_pos_v1') setTimeout(syncPosOrders, 100);
-      return;
-    }
-    return realSet(key, value);
+  ls.getItem = k => KEYS[k] ? (cache[k] ?? null) : get(k);
+  ls.setItem = (k, v) => {
+    if (!KEYS[k]) return set(k, v);
+    if (failed) return;
+    cache[k] = v;
+    const put = n => fetch(KEYS[k], { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: cache[k] })
+      .then(r => { if (!r.ok) throw 0; }).catch(() => n > 1 ? setTimeout(put, 2000, n - 1) : alert('A change was NOT saved to the server. Check the connection and make the change again.'));
+    put(4);
   };
 
   const refresh = () => {
-    Object.keys(KEY_MAP).forEach(k => {
-      const xhr = new XMLHttpRequest();
-      xhr.open('GET', KEY_MAP[k], true);
-      xhr.onload = () => {
-        if (xhr.status === 200 && xhr.responseText && xhr.responseText !== 'null') {
-          if (xhr.responseText !== cache[k]) {
-            cache[k] = xhr.responseText;
-            window.dispatchEvent(new CustomEvent('koinonia-sync', { detail: k }));
-          }
-        }
-      };
-      xhr.send();
-    });
-    window.dispatchEvent(new CustomEvent('koinonia-refreshed'));
+    if (failed) return;
+    Promise.all(Object.keys(KEYS).map(async k => {
+      const r = await fetch(KEYS[k]); if (!r.ok) return;
+      let t = await r.text(); if (t === 'null') return;
+      if (k === P) t = overlay(t);
+      if (t !== cache[k]) { cache[k] = t; window.dispatchEvent(new CustomEvent('koinonia-sync', { detail: k })); }
+    })).then(() => window.dispatchEvent(new CustomEvent('koinonia-refreshed'))).catch(() => {});
   };
-
   window.koinoniaRefresh = refresh;
   window.addEventListener('koinonia-refresh', refresh);
-  setTimeout(syncPosOrders, 500);
   setInterval(refresh, 15000);
-  setInterval(syncPosOrders, 5000);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) { refresh(); syncPosOrders(); }
-  });
+  setInterval(flush, 5000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { flush(); refresh(); } });
+  note(); flush();
 })();

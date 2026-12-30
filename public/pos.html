@@ -270,9 +270,9 @@ modal(`<h2 style="margin-top:0">Payment · ${P(c.total)}</h2><div style="display
 const upd=()=>{const t=+$("#tn").value||0;$("#ch").textContent=P(Math.max(0,t-c.total))};$("#tn").oninput=upd;
 $("#mb").onclick=e=>{const d=e.target.dataset;if(d.m){pm=d.m;document.querySelectorAll(".pm").forEach(b=>b.classList.toggle("on",b==e.target));$("#rf").style.display=pm=="Cash"?"none":"block";if(pm!="Cash")$("#tn").value=c.total;upd()}if(d.v){$("#tn").value=d.v;upd()}};
 $("#ok").onclick=()=>{const t=+$("#tn").value||0;if(t<c.total-0.001){alert("Amount received is less than the total.");return}
-const dt=new Date(),dd=today();if(S.seq.d!=dd)S.seq={d:dd,n:0};S.seq.n++;
-const ord={no:String(S.seq.n).padStart(3,"0"),d:dd,t:dt.toLocaleTimeString("en-PH",{hour:"2-digit",minute:"2-digit"}),items:cart.map(l=>({n:l.d?l.n+" ("+l.d+")":l.n,b:l.n,c:l.c,q:l.q,p:l.p,id:l.id,z:l.z,x:!!l.x,nt:l.nt||"",ao:(l.ao||[]).map(x=>({n:x.n,p:x.p,i:x.i||"",q:+x.q||0}))})),sub:c.sub,disc:c.d,total:c.total,vat:c.vat,m:pm,ref:pm=="Cash"?"":$("#rn").value,paid:t,chg:Math.max(0,t-c.total),ty,cn:$("#cn").value.trim(),v:false,st:"new",ts:Date.now(),by:me?me.n:"",sh:S.shift?S.shift.id:0};
-if(window.loyDone)loyDone(ord);S.orders.push(ord);save();window.invRefresh&&setTimeout(window.invRefresh,2500);if(pm=="Cash"&&S.prn.dr!==false)kickDrawer();cart=[];dc=false;$("#cn").value="";$("#cart").classList.remove("open");draw();que();showRc(ord)}};
+const dt=new Date(),dd=today();
+const ord={no:koiNo(dd),d:dd,t:dt.toLocaleTimeString("en-PH",{hour:"2-digit",minute:"2-digit"}),items:cart.map(l=>({n:l.d?l.n+" ("+l.d+")":l.n,b:l.n,c:l.c,q:l.q,p:l.p,id:l.id,z:l.z,x:!!l.x,nt:l.nt||"",ao:(l.ao||[]).map(x=>({n:x.n,p:x.p,i:x.i||"",q:+x.q||0}))})),sub:c.sub,disc:c.d,total:c.total,vat:c.vat,m:pm,ref:pm=="Cash"?"":$("#rn").value,paid:t,chg:Math.max(0,t-c.total),ty,cn:$("#cn").value.trim(),v:false,st:"new",ts:Date.now(),by:me?me.n:"",sh:S.shift?S.shift.id:0};
+if(window.loyDone)loyDone(ord);S.orders.push(ord);koiSend("/api/order",{order:ord});save();window.invRefresh&&setTimeout(window.invRefresh,2500);if(pm=="Cash"&&S.prn.dr!==false)kickDrawer();cart=[];dc=false;$("#cn").value="";$("#cart").classList.remove("open");draw();que();showRc(ord)}};
 function rcHTML(r){const L=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
 return`<div class="rc"><img src="${LOGO}" alt=""><div style="text-align:center"><b>${esc(S.set.name)}</b><br>${esc(S.set.addr)}</div><hr>${L("Order #"+r.no,r.ty)}${r.cn?L("Name",esc(r.cn)):""}${L(r.d,r.t)}<hr>${r.items.map(i=>`<div>${esc(i.n)}</div>`+L(`&nbsp;&nbsp;${i.q} x ${P(i.p)}`,P(i.q*i.p))).join("")}<hr>${L("Subtotal",P(r.sub))}${r.disc?L("PWD/Senior disc.","−"+P(r.disc)):""}<b>${L("TOTAL",P(r.total))}</b>${r.vat?L("VAT incl. (12%)",P(r.vat)):""}${L("Paid ("+r.m+")",P(r.paid))}${L("Change",P(r.chg))}${r.ref?L("Ref",esc(r.ref)):""}<hr><div style="text-align:center">Thank you! See you again.<br>This is not an official receipt.</div></div>`}
 /* ---- Thermal printing (ESC/POS) ---- */
@@ -342,7 +342,7 @@ $("#sum").innerHTML=[["Total sales",P(sum(()=>1))],["Orders",L.length],["Cash",P
 $("#ol").innerHTML=`<tr><th>#</th><th>Name</th><th>Taken by</th><th>Time</th><th>Type</th><th>Pay</th><th>Total</th><th></th></tr>`+(all.length?all.map(r=>`<tr class="${r.v?"v":""}"><td>${r.no}</td><td>${esc(r.cn||"")}</td><td>${esc(r.by||"")}</td><td>${r.t}</td><td>${r.ty}</td><td>${r.m}</td><td>${P(r.total)}</td><td>${r.v?"Voided":`<button class="btn sm alt" data-r="${r.d}|${r.no}">Reprint</button> <button class="btn sm alt" data-x="${r.d}|${r.no}">Void</button>`}</td></tr>`).join(""):`<tr><td colspan="8">No orders on this date.</td></tr>`);
 $("#il").innerHTML=`<tr><th>Item</th><th>Qty</th><th>Sales</th></tr>`+Object.entries(sold).sort((a,b)=>b[1].q-a[1].q).map(([n,s])=>`<tr><td>${esc(n)}</td><td>${s.q}</td><td>${P(s.a)}</td></tr>`).join("")}
 $("#ol").onclick=e=>{const f=k=>{const[d,n]=e.target.dataset[k].split("|");return S.orders.find(r=>r.d==d&&r.no==n)};
-if(e.target.dataset.r)showRc(f("r"));if(e.target.dataset.x&&confirm("Void this order? It will be excluded from sales.")){f("x").v=true;f("x").vb=me.n;save();rep();que()}};
+if(e.target.dataset.r)showRc(f("r"));if(e.target.dataset.x){const why=(prompt("Reason for voiding this order?")||"").trim();if(why){const r=f("x");Object.assign(r,{v:true,vb:me.n,vr:why});koiSend("/api/order/update",{ts:r.ts,v:true,vb:me.n,vr:why});save();rep();que()}}};
 $("#rd").onchange=rep;
 let DL=null;try{window.claude&&claude.use("downloads").then(d=>DL=d,()=>{})}catch(e){}
 async function saveFile(name,blob){if(DL){try{await DL.save({filename:name,data:blob});return}catch(e){if(e&&(e.code=="declined"||e.code=="rate_limited"))return;if(e&&e.code=="host_unavailable"){alert("This app cannot save files. Open the link in a browser to export.");return}}}
@@ -422,7 +422,7 @@ if(d.delc!=null){const n=S.menu.filter(x=>x.c==d.delc).length;if(n==S.menu.lengt
 if(d.del){if(S.menu.length<2){alert("Keep at least one item on the menu.");return}const m=S.menu.find(x=>x.id==d.del);if(m&&confirm('Delete "'+m.n+'"?')){S.menu=S.menu.filter(x=>x.id!=d.del);save();tabs();draw();ml();toast("Deleted")}return}
 if(d.a=="adds"){S.staff.push({n:"New staff",pin:"1111",r:"cashier"});save();body();toast("Staff added");return}
 if(d.ds!=null){const k=+d.ds,x=S.staff[k];if(x.r=="owner"&&S.staff.filter(s=>s.r=="owner").length<2){alert("Keep at least one owner.");return}if(x.n==me.n){alert("You cannot delete your own account.");return}if(!confirm("Remove "+x.n+"?"))return;S.staff.splice(k,1);save();body();toast("Removed");return}
-if(d.a=="rs"){if(prompt("This erases ALL saved orders. Export first.\nType DELETE to continue.")==="DELETE"){S.orders=[];S.seq={d:"",n:0};save();toast("Sales data deleted")}}};
+if(d.a=="rs"){if(me.r!="owner"){alert("Owner only.");return}const pin=prompt("This erases ALL saved orders. Export first.\nEnter your owner PIN to continue.");if(pin){if(koiPending()){alert("Wait until all changes are saved.");return}fetch("/api/orders/delete-all",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin})}).then(r=>{if(!r.ok)throw 0;location.reload()}).catch(()=>alert("Not deleted. Check the PIN and connection."))}}};
 window.adminToast=toast;
 // document.querySelector("nav").onclick=... is defined below
 // Roles, shifts, queue, dashboard
@@ -456,7 +456,7 @@ $("#rc").innerHTML=rp;modal(`<div style="background:#fff;border-radius:8px;paddi
 $("#sh").onclick=()=>S.shift?closeShift():openShift();
 function que(){const L=S.orders.filter(r=>r.st=="new"&&!r.v),n=$("#qn");n.textContent=L.length;n.style.display=L.length?"":"none";window.qAlert&&qAlert(L);
 $("#qb").innerHTML=L.length?L.map(r=>{const m=Math.floor((Date.now()-r.ts)/60000);return`<div class="card" style="border-color:${m>=10?"var(--mr)":m>=5?"var(--gd)":"var(--bd)"}"><div class="row"><b>#${r.no} · ${r.ty}</b><span>${m} min</span></div>${r.cn?`<div style="font-weight:700;color:var(--mr)">${esc(r.cn)}</div>`:""}${r.items.map(i=>`<div style="margin:4px 0">${i.q} × ${esc(i.n)}${i.nt?`<div class="nt">📝 ${esc(i.nt)}</div>`:""}${i.id?` <button class="chip rb" data-r="${esc(i.id)}|${esc(i.z||"")}|${i.x?1:0}|${esc(i.b||"")}">Recipe</button>`:""}</div>`).join("")}<button class="btn" data-q="${r.d}|${r.no}">Mark done</button></div>`}).join(""):`<p style="color:var(--mu)">No pending drinks. New orders appear here after payment.</p>`}
-$("#qb").onclick=e=>{const k=e.target.dataset.q;if(!k)return;const[d,n]=k.split("|"),r=S.orders.find(r=>r.d==d&&r.no==n);r.st="done";save();que()};setInterval(que,30000);
+$("#qb").onclick=e=>{const k=e.target.dataset.q;if(!k)return;const[d,n]=k.split("|"),r=S.orders.find(r=>r.d==d&&r.no==n);r.st="done";koiSend("/api/order/update",{ts:r.ts,st:"done"});save();que()};setInterval(que,30000);
 const rg=(n,o)=>[...Array(n)].map((_,k)=>{const d=new Date();d.setDate(d.getDate()-o-(n-1-k));return d.toLocaleDateString("en-CA")});
 const bars=(rows,f)=>{const m=Math.max(1,...rows.map(r=>r[1]));return rows.length?rows.map(([n,v])=>`<div class="hr"><span title="${esc(n)}">${esc(n)}</span><u style="width:${v/m*45}%"></u><em>${f?f(v):v}</em></div>`).join(""):`<p style="color:var(--mu)">No data yet.</p>`};
 const cols=(rows,lab)=>{const m=Math.max(1,...rows.map(r=>r[1]));return`<div class="hb">${rows.map(([k,v])=>`<div title="${esc(k)}: ${P(v)}"><u style="height:${v/m*82}%"></u>${lab(k)}</div>`).join("")}</div>`};
@@ -558,4 +558,5 @@ var _ts=tabs;tabs=function(){_ts();snackBar()};
 tabs();
 })();
 </script>
+<script src="/eod.js"></script>
 </body></html>

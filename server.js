@@ -24,6 +24,8 @@ async function initDb() {
     await col.updateOne({ key: 'cost' }, { $set: { data: migrateCost(c0.data), updatedAt: new Date() } });
     console.log('Applied ingredient update', MIG);
   }
+  require('./orders')(app, db, queueApply);
+  genericRoutes();   // after orders.js, so its PUT /api/pos wins
   queueApply();
 }
 
@@ -233,6 +235,7 @@ app.post('/api/ing/delete', async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: 'db error' }); }
 });
 
+function genericRoutes() {
 app.get('/api/:key', keyGuard, async (req, res) => {
   try {
     const doc = await col.findOne({ key: req.params.key });
@@ -264,6 +267,7 @@ app.put('/api/:key', keyGuard, async (req, res) => {
     res.status(500).json({ error: 'db error' });
   }
 });
+}
 
 initDb()
   .then(() => app.listen(PORT, () => console.log(`Server: http://localhost:${PORT}`)))

@@ -224,7 +224,7 @@ window.addEventListener("koinonia-sync",e=>{
 if(S.mv!==4){S.menu=[...MENU(),...S.menu.filter(m=>String(m.id).length>8)];S.mv=4;save()}
 if(!S.addSnacks){S.menu.push(...SNACKS().filter(m=>!S.menu.some(x=>x.id==m.id)));S.addSnacks=1;save()}
 if(!S.addLychee){if(!S.menu.some(m=>m.id=="m43"))S.menu.push(...M("Soda Drinks",89,SD,[[43,"Lychee"]]));S.addLychee=1;save()}
-const fixSnacks=()=>{let ch=false;S.menu.forEach(m=>{if(m.c=="Snacks"&&!m.sn){m.sn=1;m.nx=1;m.z=["Regular"];m.t="";ch=true}});if(ch)save()};fixSnacks();
+const fixSnacks=()=>{let ch=false;S.menu.forEach(m=>{if(m.c!="Snacks"&&!m.z&&String(m.id).length>8){m.z=["16oz"];ch=true}if(m.c=="Snacks"&&!m.sn){m.sn=1;m.nx=1;m.z=["Regular"];m.t="";ch=true}});if(ch)save()};fixSnacks();
 if(!S.prn)S.prn={m:"browser",cols:48,cut:true};if(!S.ao)S.ao=[];
 let cat=S.menu[0].c,cart=[],o={t:"Iced",s:"12oz",x:false},dc=false,ty="Dine-in",unlocked=false;
 $("#lg").src=LOGO;
@@ -398,7 +398,7 @@ ${names.length>1?`<div class="cd sc"><table><tr><th>Staff</th><th class="r">Orde
 $("#sd").onchange=e=>{sdt=e.target.value||today();act()};$("#sf").onchange=e=>{sst=e.target.value;act()}};
 function addm(){modal(`<h2 style="margin-top:0">Add item</h2>${fld("Item name","",`<input id="nn" maxlength="40" placeholder="e.g. Spanish Latte">`)}${fld("Category","",`<select id="nc">${cats().map(c=>`<option>${esc(c)}</option>`).join("")}<option value="__new">+ New category</option></select>`)}<div id="nw" style="display:none">${fld("New category name","",`<input id="nk" maxlength="30" placeholder="e.g. Pastries">`)}</div>${fld("Price","",`<div class="ig"><b>₱</b><input id="np" type="number" inputmode="decimal"></div>`)}<p class="warn" id="ne"></p><button class="btn" id="ny">Add to menu</button><button class="btn alt" id="nx">Cancel</button>`);
 $("#nc").onchange=e=>{$("#nw").style.display=e.target.value=="__new"?"":"none"};$("#nx").onclick=()=>close();$("#nn").focus();
-$("#ny").onclick=()=>{const n=$("#nn").value.trim(),pr=parseFloat($("#np").value),t=$("#nc").value=="__new"?$("#nk").value.trim():$("#nc").value,k=cats().find(c=>c.toLowerCase()==t.toLowerCase())||(t.toLowerCase()=="snacks"?"Snacks":t);if(!n||!k||isNaN(pr)||pr<0){$("#ne").textContent="Enter the item name, category and price.";return}S.menu.push(Object.assign({id:"m"+Date.now(),n,c:k,p:pr},k=="Snacks"?{z:["Regular"],t:"",sn:1,nx:1}:{}));mo[k]=true;cat=k;save();close();tabs();adm();toast("Added "+n)}}
+$("#ny").onclick=()=>{const n=$("#nn").value.trim(),pr=parseFloat($("#np").value),t=$("#nc").value=="__new"?$("#nk").value.trim():$("#nc").value,k=cats().find(c=>c.toLowerCase()==t.toLowerCase())||(t.toLowerCase()=="snacks"?"Snacks":t);if(!n||!k||isNaN(pr)||pr<0){$("#ne").textContent="Enter the item name, category and price.";return}S.menu.push(Object.assign({id:"m"+Date.now(),n,c:k,p:pr},k=="Snacks"?{z:["Regular"],t:"",sn:1,nx:1}:{z:["16oz"]}));mo[k]=true;cat=k;save();close();tabs();adm();toast("Added "+n)}}
 A.oninput=e=>{if(e.target.id=="mq"){mq=e.target.value;ml()}};
 A.addEventListener("toggle",e=>{const c=e.target.dataset&&e.target.dataset.c;if(c!=null)mo[c]=e.target.open},true);
 A.onchange=e=>{const t=e.target,d=t.dataset;
@@ -559,5 +559,4 @@ tabs();
 })();
 </script>
 <script src="/eod.js"></script>
-<script src="/quick.js"></script>
 </body></html>

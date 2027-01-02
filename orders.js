@@ -9,12 +9,21 @@ module.exports = (app, db, queueApply) => {
   const audit = e => col.updateOne({ key: 'audit' }, { $push: { 'data.log': { $each: [{ t: Date.now(), ...e }], $slice: -2000 } } }, { upsert: true });
   const route = (m, url, f) => app[m](url, (req, res) => lock(() => f(req.body || {}, res)).catch(e => { console.error(e); res.status(500).json({ error: 'db error' }); }));
 
+  // if another device already used the number that day, give the new order the next one
+  const number = (list, o) => {
+    const day = list.filter(x => x.d === o.d);
+    if (day.some(x => x.no === o.no)) o.no = String(Math.max(...day.map(x => +String(x.no).replace(/\D/g, '') || 0)) + 1).padStart(3, '0');
+    list.push(o);
+  };
+
   // A full save can add orders but never remove or change saved ones
   route('put', '/api/pos', async (body, res) => {
     if (!Array.isArray(body.orders) || !body.menu) return res.status(400).json({ error: 'bad data' });
     const old = (await load()) || { orders: [] };
     const cut = old.clearedAt || 0, have = new Set((old.orders || []).map(o => o.ts));
-    body.orders = [...(old.orders || []), ...body.orders.filter(o => o.ts > cut && !have.has(o.ts))];
+    const list = [...(old.orders || [])];
+    body.orders.filter(o => o.ts > cut && !have.has(o.ts)).forEach(o => number(list, o));
+    body.orders = list;
     body.clearedAt = cut;
     await store('pos', body); res.sendStatus(204); queueApply();
   });
@@ -22,7 +31,7 @@ module.exports = (app, db, queueApply) => {
     const d = await load();
     if (!order || !order.ts) return res.status(400).json({ error: 'bad order' });
     if (!d) return res.status(409).json({ error: 'not ready' });
-    if (order.ts > (d.clearedAt || 0) && !d.orders.some(o => o.ts === order.ts)) { d.orders.push(order); await store('pos', d); }
+    if (order.ts > (d.clearedAt || 0) && !d.orders.some(o => o.ts === order.ts)) { number(d.orders, order); await store('pos', d); }
     res.sendStatus(204); queueApply();
   });
   route('post', '/api/order/update', async ({ ts, v, vb, vr, st }, res) => {

@@ -26,7 +26,7 @@
     if (busy) return; busy = true;
     while (out.length) {
       try {
-        const r = await fetch(out[0].url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(out[0].body), signal: AbortSignal.timeout(15000) });
+        const r = await fetch(out[0].url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(out[0].body), signal: AbortSignal.timeout(60000) });
         if (r.status === 400 || r.status === 410) {   // can never succeed: set aside so later orders still send
           set('__k_rejected', JSON.stringify([...JSON.parse(get('__k_rejected') || '[]'), out[0]]));
           alert('The server rejected one change. Check the sales report.');
@@ -59,14 +59,16 @@
     put(4);
   };
 
+  let loading = false;   // one refresh at a time, so slow requests do not pile up
   const refresh = () => {
-    if (failed) return;
+    if (failed || loading) return;
+    loading = true;
     Promise.all(Object.keys(KEYS).map(async k => {
-      const r = await fetch(KEYS[k]); if (!r.ok) return;
+      const r = await fetch(KEYS[k], { signal: AbortSignal.timeout(60000) }); if (!r.ok) return;
       let t = await r.text(); if (t === 'null') return;
       if (k === P) t = overlay(t);
       if (t !== cache[k]) { cache[k] = t; window.dispatchEvent(new CustomEvent('koinonia-sync', { detail: k })); }
-    })).then(() => window.dispatchEvent(new CustomEvent('koinonia-refreshed'))).catch(() => {});
+    })).then(() => window.dispatchEvent(new CustomEvent('koinonia-refreshed'))).catch(() => {}).finally(() => { loading = false; });
   };
   window.koinoniaRefresh = refresh;
   window.addEventListener('koinonia-refresh', refresh);

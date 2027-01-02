@@ -1,10 +1,7 @@
-// Device letter and end-of-day check
+// Order number and end-of-day check
 function koiNo(d) {
-  let L = localStorage.getItem('koi_dev');
-  while (!/^[A-Z]$/.test(L || '')) L = (prompt('Letter for THIS device (A, B, C...). Each device needs a different one.') || '').trim().toUpperCase();
-  localStorage.setItem('koi_dev', L);
-  const n = Math.max(0, ...S.orders.filter(r => r.d == d && String(r.no).startsWith(L + '-')).map(r => +r.no.slice(2)));
-  return L + '-' + String(n + 1).padStart(3, '0');
+  const n = Math.max(0, ...S.orders.filter(r => r.d == d).map(r => +String(r.no).replace(/\D/g, '') || 0));
+  return String(n + 1).padStart(3, '0');
 }
 (function () {
   const rd = document.getElementById('rd'); if (!rd) return;
